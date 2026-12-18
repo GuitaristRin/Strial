@@ -116,13 +116,50 @@ impl Document {
     }
 
     pub fn begin(&mut self, width: f64, color: u32) -> Result<()> {
+        self.begin_with_id(width, color, 0)
+    }
+
+    /// 身份与开笔在同一次状态变更中提交；重复身份不会留下空活动笔划。
+    pub fn begin_with_id(&mut self, width: f64, color: u32, id: u128) -> Result<()> {
         self.edit(|d| {
             d.ensure_idle()?;
+            if id != 0 && d.strokes.iter().any(|stroke| stroke.id == id) {
+                return Err(Error::InvalidArgument);
+            }
             if d.retained_strokes >= MAX_STROKES {
                 return Err(Error::LimitExceeded);
             }
-            d.active = Some(Stroke::new(width, color)?);
+            let mut stroke = Stroke::new(width, color)?;
+            stroke.id = id;
+            d.active = Some(stroke);
             d.retained_strokes += 1;
+            Ok(())
+        })
+    }
+
+    pub fn read_stroke_id(&self, revision: u64, index: u32) -> Result<u128> {
+        Ok(self.stroke(revision, index)?.0.id)
+    }
+
+    /// 只能初始化一次，不能在撤销重做时偷偷替换云同步身份。
+    pub fn set_stroke_id(&mut self, revision: u64, index: u32, id: u128) -> Result<()> {
+        let present = self.read_stroke_id(revision, index)?;
+        if present == id {
+            return Ok(());
+        }
+        if present != 0 || id == 0 {
+            return Err(Error::InvalidState);
+        }
+        if self.strokes.iter().any(|stroke| stroke.id == id) {
+            return Err(Error::InvalidArgument);
+        }
+        self.edit(|d| {
+            let target = if (index as usize) < d.strokes.len() {
+                &mut d.strokes[index as usize]
+            } else {
+                d.active.as_mut().ok_or(Error::InvalidArgument)?
+            };
+            target.id = id;
             Ok(())
         })
     }

@@ -7,6 +7,8 @@ const MAGIC: &[u8; 8] = b"STRIAL01";
 const MAGIC_V2: &[u8; 8] = b"STRIAL02";
 // 格式 3 在格式 2 之上给每个样本追加倾斜与朝向（各 4 字节），用于携带轴向通道。
 const MAGIC_V3: &[u8; 8] = b"STRIAL03";
+// 格式 4 在每个笔划头部增加 128 位宿主身份，样本沿用地道与轴向。
+const MAGIC_V4: &[u8; 8] = b"STRIAL04";
 
 fn write_header(bytes: &mut Vec<u8>, magic: &[u8; 8], version: u32, strokes: usize) {
     bytes.extend_from_slice(magic);
@@ -14,8 +16,11 @@ fn write_header(bytes: &mut Vec<u8>, magic: &[u8; 8], version: u32, strokes: usi
     bytes.extend_from_slice(&(strokes as u32).to_le_bytes());
 }
 
-/// 写入一笔；`with_axes` 为真时每个样本后追加 tilt / orientation。
-pub(crate) fn write_stroke(bytes: &mut Vec<u8>, stroke: &Stroke, with_axes: bool) {
+/// 身份在格式 4 的笔划头部；格式 3 / 4 的样本都可携带轴向。
+pub(crate) fn write_stroke(bytes: &mut Vec<u8>, stroke: &Stroke, with_axes: bool, with_id: bool) {
+    if with_id {
+        bytes.extend_from_slice(&stroke.id.to_le_bytes());
+    }
     bytes.extend_from_slice(&stroke.width.to_le_bytes());
     bytes.extend_from_slice(&stroke.color.to_le_bytes());
     bytes.extend_from_slice(&(stroke.points.len() as u32).to_le_bytes());
@@ -52,7 +57,8 @@ pub(crate) fn encode_copy(strokes: &[&Stroke]) -> Vec<u8> {
         write_header(&mut bytes, MAGIC, 1, strokes.len());
     }
     for stroke in strokes {
-        write_stroke(&mut bytes, stroke, with_axes);
+        // 剪贴板是新的业务对象，不复制原笔划的云同步 ID。
+        write_stroke(&mut bytes, stroke, with_axes, false);
     }
     bytes
 }
@@ -61,9 +67,14 @@ impl Document {
     pub fn save(&self) -> Result<Vec<u8>> {
         self.ensure_idle()?;
         // 只有真正带轴向的文档才升到格式 3，避免无谓地让旧宿主读不了新文件。
-        let with_axes = self.strokes.iter().any(has_axes);
+        let with_id = self.strokes.iter().any(|stroke| stroke.id != 0);
+        // 格式 4 每点都有完整轴向字段，标注为何解码步长必须始终一致。
+        let with_axes = with_id || self.strokes.iter().any(has_axes);
         let mut bytes = Vec::new();
-        if with_axes {
+        if with_id {
+            write_header(&mut bytes, MAGIC_V4, 4, self.strokes.len());
+            bytes.extend_from_slice(&self.page_id.to_le_bytes());
+        } else if with_axes {
             write_header(&mut bytes, MAGIC_V3, 3, self.strokes.len());
             bytes.extend_from_slice(&self.page_id.to_le_bytes());
         } else if self.page_id != 0 {
@@ -73,7 +84,7 @@ impl Document {
             write_header(&mut bytes, MAGIC, 1, self.strokes.len());
         }
         for stroke in &self.strokes {
-            write_stroke(&mut bytes, stroke, with_axes);
+            write_stroke(&mut bytes, stroke, with_axes, with_id);
         }
         Ok(bytes)
     }
@@ -121,6 +132,8 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded> {
         2
     } else if magic == *MAGIC_V3 {
         3
+    } else if magic == *MAGIC_V4 {
+        4
     } else {
         return Err(Error::InvalidData);
     };
@@ -134,8 +147,17 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded> {
     let page_id = if format >= 2 { r.u64()? } else { 0 };
     let stride = if format >= 3 { 40 } else { 32 };
     let mut strokes = Vec::new();
+    let mut identities = std::collections::HashSet::new();
     let mut total = 0;
     for _ in 0..count {
+        let id = if format >= 4 {
+            u128::from_le_bytes(r.take()?)
+        } else {
+            0
+        };
+        if id != 0 && !identities.insert(id) {
+            return Err(Error::InvalidData);
+        }
         let width = r.f64()?;
         let color = r.u32()?;
         let n = r.u32()? as usize;
@@ -149,6 +171,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded> {
             return Err(Error::InvalidData);
         }
         let mut s = Stroke::new(width, color).map_err(|_| Error::InvalidData)?;
+        s.id = id;
         let mut samples = Vec::with_capacity(n);
         let mut axes = Vec::with_capacity(n);
         let mut last = 0;

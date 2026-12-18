@@ -41,6 +41,7 @@ function writeBytes(size, fill) {
 
 const ST_OK = 0;
 const ST_BUFFER_TOO_SMALL = 4;
+const ST_INVALID_STATE = 3;
 const SAMPLE_SIZE = 32; // x f64, y f64, time u64, pressure f32, flags u32
 
 function writeSamples(points) {
@@ -66,7 +67,8 @@ const requiredExports = [
   "st_finish", "st_cancel", "st_undo", "st_redo", "st_save", "st_load", "st_get_state",
   "st_read_points", "st_read_brush_points", "st_hit_test", "st_erase_stroke", "st_erase_path",
   "st_copy_strokes", "st_paste", "st_cut_strokes", "st_document_bounds", "st_translate_all",
-  "st_brush_preset", "st_resample_stroke", "st_predict_ex", "st_alloc", "st_free", "memory",
+  "st_brush_preset", "st_resample_stroke", "st_predict_ex", "st_alloc", "st_free",
+  "st_begin_with_id", "st_read_stroke_id", "st_set_stroke_id", "memory",
 ];
 const missingExports = requiredExports.filter((name) => !moduleExports.has(name));
 if (missingExports.length > 0) {
@@ -78,7 +80,7 @@ checks++;
 // 1. 版本与能力位
 require_(api.st_abi_version() === 1, "abi version is 1");
 const features = api.st_features();
-require_(Number(features & 65535n) === 65535, "features cover bits 0-15");
+require_(Number(features & 131071n) === 131071, "features cover bits 0-16");
 require_((features & (1n << 16n)) !== 0n, "features advertise host alloc");
 
 // 2. 建文档、写一笔
@@ -98,7 +100,7 @@ const samplePtr = writeSamples(samples);
 status(() => api.st_append(handle, samplePtr, samples.length), ST_OK, "append");
 status(() => api.st_finish(handle), ST_OK, "finish");
 
-const statePtr = api.st_alloc(40);
+const statePtr = api.st_alloc(32);
 status(() => api.st_get_state(handle, statePtr), ST_OK, "get state");
 const state = readState(statePtr, new DataView(memory.buffer));
 require_(state.strokeCount === 1, "one committed stroke");
@@ -204,9 +206,9 @@ const ratioPtr = api.st_alloc(8);
 status(() => api.st_brush_preset(1, 3, ratioPtr), ST_OK, "brush preset");
 require_(Math.abs(new DataView(memory.buffer).getFloat64(ratioPtr, true) - 0.26) < 1e-12, "pencil level 3 ratio");
 
-const resamplePtr = api.st_alloc(40);
-const resampleOptsPtr = api.st_alloc(32);
+const resampleOptsPtr = api.st_alloc(40);
 writeResampleOptions(resampleOptsPtr, new DataView(memory.buffer));
+
 status(
   () => api.st_resample_stroke(other, revision, 0, resampleOptsPtr, 0, 0, requiredPtr),
   ST_BUFFER_TOO_SMALL,
@@ -214,10 +216,63 @@ status(
 );
 const resampled = new DataView(memory.buffer).getUint32(requiredPtr, true);
 require_(resampled > 2, `resample produces points (${resampled})`);
+const resampledOutput = api.st_alloc(resampled * 24);
+status(() => api.st_resample_stroke(other, revision, 0, resampleOptsPtr, resampledOutput,
+  resampled, requiredPtr), ST_OK, "resample fills all declared points");
+require_(new DataView(memory.buffer).getUint32(requiredPtr, true) === resampled, "resample written count");
 
 // 9. 释放
 status(() => api.st_destroy(other), ST_OK, "destroy second");
 status(() => api.st_destroy(handle), ST_OK, "destroy first");
+
+// 11. M20：128 位身份与 pressure presence 必须一同进入原生格式 4。
+const namedPtr = api.st_alloc(8);
+status(() => api.st_create(namedPtr), ST_OK, "create named document");
+const named = new DataView(memory.buffer).getBigUint64(namedPtr, true);
+const idPtr = api.st_alloc(16);
+new DataView(memory.buffer).setBigUint64(idPtr, 0x102n, true);
+new DataView(memory.buffer).setBigUint64(idPtr + 8, 0x304n, true);
+status(() => api.st_begin_with_id(named, 3.0, 0x112233ff, idPtr), ST_OK, "begin with identity");
+for (let i = 0; i < 2; i++) {
+  const point = api.st_alloc(32);
+  const sample = new DataView(memory.buffer);
+  sample.setFloat64(point, i * 5, true);
+  sample.setBigUint64(point + 16, BigInt(i * 16000), true);
+  sample.setFloat32(point + 24, i ? 1 : 0.25, true);
+  sample.setUint32(point + 28, 1, true);
+  status(() => api.st_append(named, point, 1), ST_OK, "append with pressure presence");
+}
+status(() => api.st_finish(named), ST_OK, "commit named stroke");
+status(() => api.st_get_state(named, statePtr), ST_OK, "named state");
+const identityWire = api.st_alloc(16);
+status(() => api.st_read_stroke_id(named, readState(statePtr, new DataView(memory.buffer)).revision,
+  0, identityWire), ST_OK, "read native identity");
+require_(new DataView(memory.buffer).getBigUint64(identityWire, true) === 0x102n &&
+  new DataView(memory.buffer).getBigUint64(identityWire + 8, true) === 0x304n, "full 128-bit identity");
+const pressurePoints = api.st_alloc(48);
+status(() => api.st_read_brush_points(named, readState(statePtr, new DataView(memory.buffer)).revision,
+  0, 0, brushOptions, pressurePoints, 2, requiredPtr), ST_OK, "read pressure width");
+const pressureWidth = new DataView(memory.buffer).getFloat64(pressurePoints + 16, true);
+require_(Math.abs(pressureWidth - 1.3125) < 1e-12, `Strial pressure width ${pressureWidth}`);
+status(() => api.st_save(named, 0, 0, requiredPtr), ST_BUFFER_TOO_SMALL, "format 4 size");
+const size4 = new DataView(memory.buffer).getUint32(requiredPtr, true);
+const bytes4 = api.st_alloc(size4);
+status(() => api.st_save(named, bytes4, size4, requiredPtr), ST_OK, "write format 4");
+require_(String.fromCharCode(...new Uint8Array(memory.buffer, bytes4, 8)) === "STRIAL04", "format 4 magic");
+const restoredPtr = api.st_alloc(8);
+status(() => api.st_create(restoredPtr), ST_OK, "create format 4 target");
+const restored = new DataView(memory.buffer).getBigUint64(restoredPtr, true);
+status(() => api.st_load(restored, bytes4, size4), ST_OK, "load format 4");
+status(() => api.st_get_state(restored, statePtr), ST_OK, "read restored state");
+status(() => api.st_read_stroke_id(restored, readState(statePtr, new DataView(memory.buffer)).revision,
+  0, identityWire), ST_OK, "identity survives native restore");
+require_(new DataView(memory.buffer).getBigUint64(identityWire, true) === 0x102n, "restored identity high bits");
+// 相同 ID 的重复设置允许为空操作；不同 ID 的改写必须被拒绝。
+new DataView(memory.buffer).setBigUint64(idPtr + 8, 0x305n, true);
+status(() => api.st_set_stroke_id(restored, readState(statePtr, new DataView(memory.buffer)).revision,
+  0, idPtr), ST_INVALID_STATE, "committed identity is immutable");
+status(() => api.st_destroy(named), ST_OK, "destroy named document");
+status(() => api.st_destroy(restored), ST_OK, "destroy format 4 target");
 
 console.log(`wasm smoke: ${checks} checks passed`);
 
@@ -261,9 +316,11 @@ function brushOptionsPtr() {
 }
 
 function writeResampleOptions(pointer, view) {
+  new Uint8Array(memory.buffer, pointer, 40).fill(0);
   view.setFloat64(pointer, 0.3, true); // spacing_ratio
   view.setFloat64(pointer + 8, 0.5, true); // brush.alpha
   view.setFloat64(pointer + 16, 0.25, true); // brush.min_width_ratio
   view.setUint32(pointer + 24, 1, true); // brush.pressure_enabled
   view.setUint32(pointer + 28, 0, true); // brush.reserved
+  view.setUint32(pointer + 32, 0, true); // options.reserved（自然对齐后总大小 40 字节）
 }

@@ -6,7 +6,7 @@
 权威定义在 [`include/strial.h`](../include/strial.h)，语义细节在各 `spec/M<n>.md`。本文件只做**分组索引**与共性约定，
 不复制规格正文——避免两处不一致。
 
-ABI 版本 `1`，SDK `0.1.0`，共 **52 个导出**。
+ABI 版本 `1`，SDK `0.1.0`，共 **55 个导出**。
 
 ## 共性约定
 
@@ -14,7 +14,7 @@ ABI 版本 `1`，SDK `0.1.0`，共 **52 个导出**。
   `4` `ST_BUFFER_TOO_SMALL`、`5` `ST_STALE_REVISION`、`6` `ST_INVALID_DATA`、`7` `ST_UNSUPPORTED_VERSION`、
   `8` `ST_LIMIT_EXCEEDED`、`9` `ST_INTERNAL`。含义见 [ARCHITECTURE.md](ARCHITECTURE.md#状态码)。
 - 句柄 `StHandle = u64`；`0` 无效。`st_destroy` 之后再用同一句柄得到 `ST_INVALID_HANDLE`。
-- 所有编辑接口都要带 `revision`；与当前不一致返回 `ST_STALE_REVISION`，不写任何东西。
+- 编辑既有笔划时，按各自 C 声明携带 `revision`；不匹配返回 `STALE_REVISION`。`begin` / `append` / `finish` / `cancel` / `undo` / `redo` 不接收 revision。
 - 输出到宿主缓冲区的接口分两派：
   - **截断派**（`st_read_points` / `st_read_axes` / `st_read_brush_points`）：返回实际写入数，不报错。
   - **探测派**（`st_save` / `st_copy_strokes` / `st_cut_strokes` / `st_predict(_ex)` / `st_resample_stroke`）：
@@ -112,8 +112,10 @@ ABI 版本 `1`，SDK `0.1.0`，共 **52 个导出**。
 | M16 | `st_cut_strokes` |
 | M17 | （无新增导出，扩展 `flags` 位语义） |
 | M18 | `st_alloc` `st_free` |
+| M19 | （无新增 C ABI；Android 适配） |
+| M20 | `st_begin_with_id` `st_read_stroke_id` `st_set_stroke_id` |
 
-合计 52 个，与 `include/strial.h` 一致（可用 `tools/build-sdk.ps1` 的导出核对复证）。
+合计 55 个，与 `include/strial.h` 一致。
 
 ## 结构体
 
@@ -121,8 +123,9 @@ ABI 版本 `1`，SDK `0.1.0`，共 **52 个导出**。
 | --- | --- | --- |
 | `StSample` | 32 | `x` `y`（f64）、`time_us`（u64）、`pressure`（f32）、`flags`（u32，位域） |
 | `StSampleAxes` | 8 | `tilt` `orientation`（f32，弧度） |
-| `StStrokeInfo` | 48 | `width`、`min_x/min_y/max_x/max_y`、`color`、`point_count`、`active`、`reserved` |
-| `StState` | 40 | `revision`、`stroke_count`、`active_points`、`has_active`、`can_undo`、`can_redo`、`reserved` |
+| `StStrokeInfo` | 56 | `width`、`min_x/min_y/max_x/max_y`、`color`、`point_count`、`active`、`reserved` |
+| `StState` | 32 | `revision`、`stroke_count`、`active_points`、`has_active`、`can_undo`、`can_redo`、`reserved` |
+| `StStrokeId` | 16 | `high` / `low`（各 u64，合成不透明的 128 位宿主身份） |
 | `StBrushPoint` | 24 | `x` `y` `width` |
 | `StBrushOptions` | 24 | `alpha`、`min_width_ratio`、`pressure_enabled`、`reserved` |
 | `StViewport` / `StViewportEx` | 32 / 40 | 缩放、平移、（Ex 加旋转） |
@@ -132,4 +135,3 @@ ABI 版本 `1`，SDK `0.1.0`，共 **52 个导出**。
 | `StResampleOptions` | 40 | `spacing_ratio`、`brush`、`reserved` |
 
 各平台封装（C# / Kotlin / JS）按同一布局编组，见 `bindings/` 与 `tools/wasm-smoke.mjs`。
-

@@ -84,6 +84,8 @@ impl Transform {
 fn map_stroke(stroke: &Stroke, transform: &Transform) -> Result<Stroke> {
     let mut mapped = Stroke::new(stroke.width * transform.width_factor(), stroke.color)
         .map_err(|_| Error::InvalidArgument)?;
+    // 同一业务笔划的移动 / 放大不改变身份；复制在编码时去除身份。
+    mapped.id = stroke.id;
     let mut samples = Vec::with_capacity(stroke.points.len());
     for point in &stroke.points {
         let (x, y) = transform.apply(point.x, point.y);

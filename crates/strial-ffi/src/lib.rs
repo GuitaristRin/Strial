@@ -8,6 +8,24 @@ use std::{
 };
 use strial_core::{Document, Error, Result};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct StrokeId {
+    pub high: u64,
+    pub low: u64,
+}
+impl StrokeId {
+    pub fn value(self) -> u128 {
+        ((self.high as u128) << 64) | self.low as u128
+    }
+}
+fn stroke_id(value: u128) -> StrokeId {
+    StrokeId {
+        high: (value >> 64) as u64,
+        low: value as u64,
+    }
+}
+
 type Engine = Arc<Mutex<Document>>;
 struct Registry {
     next: u64,
@@ -76,8 +94,8 @@ pub extern "C" fn st_abi_version() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn st_features() -> u64 {
-    // bit 0：M2 派生笔刷；bit 1：M3 页面标识与视口变换；bit 2：M4 命中与整笔擦除；bit 3：M5 局部擦除；bit 4：M6 套索命中与批量删除；bit 5：M7 选区变换与复制粘贴；bit 6：M8 形状规整；bit 7：M9 视口旋转；bit 8：M10 预测笔迹；bit 9：M11 逐点轴向；bit 10：M12 文档边界与整份平移；bit 11：M13 笔型尺寸预置；bit 12：M14 点间距重采样；bit 13：M15 预测刷新率；bit 14：M16 原子剪切；bit 15：M17 擦除切点标记；bit 16：M18 宿主内存分配。
-    0b11111111111111111
+    // 各能力位的规格见 spec/M0.md 至 spec/M20.md；bit 17 为宿主笔画身份。
+    0b111111111111111111
 }
 
 #[unsafe(no_mangle)]
@@ -88,6 +106,22 @@ pub extern "C" fn st_destroy(handle: u64) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn st_begin(handle: u64, width: f64, color: u32) -> u32 {
     guard(|| with_doc(handle, |d| d.begin(width, color)))
+}
+
+/// # Safety
+/// 身份指针有效、对齐，整个调用期间可读且不与其他输出重叠。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn st_begin_with_id(
+    handle: u64,
+    width: f64,
+    color: u32,
+    id: *const StrokeId,
+) -> u32 {
+    guard(|| {
+        buffers::required(id)?;
+        let id = unsafe { id.read() };
+        with_doc(handle, |d| d.begin_with_id(width, color, id.value()))
+    })
 }
 
 macro_rules! operation {
