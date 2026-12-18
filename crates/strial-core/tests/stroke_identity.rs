@@ -41,13 +41,24 @@ fn id_survives_erase_undo_redo_transform_and_snapshot() {
             .unwrap(),
         id
     );
-    reopened.undo().unwrap();
-    reopened.redo().unwrap();
+    assert_eq!(reopened.state().can_undo, 0);
+    assert_eq!(reopened.state().can_redo, 0);
+    assert_eq!(reopened.undo(), Err(Error::InvalidState));
     assert_eq!(
         reopened
             .read_stroke_id(reopened.state().revision, 0)
             .unwrap(),
         id
+    );
+    add(&mut reopened, 27, 2.0);
+    reopened.undo().unwrap();
+    assert_eq!(reopened.state().stroke_count, 1);
+    reopened.redo().unwrap();
+    assert_eq!(
+        reopened
+            .read_stroke_id(reopened.state().revision, 1)
+            .unwrap(),
+        27
     );
 }
 

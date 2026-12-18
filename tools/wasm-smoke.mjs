@@ -264,6 +264,9 @@ status(() => api.st_create(restoredPtr), ST_OK, "create format 4 target");
 const restored = new DataView(memory.buffer).getBigUint64(restoredPtr, true);
 status(() => api.st_load(restored, bytes4, size4), ST_OK, "load format 4");
 status(() => api.st_get_state(restored, statePtr), ST_OK, "read restored state");
+const restoredState = readState(statePtr, new DataView(memory.buffer));
+require_(restoredState.canUndo === 0, "format 4 import has no user undo");
+require_(restoredState.canRedo === 0, "format 4 import has no user redo");
 status(() => api.st_read_stroke_id(restored, readState(statePtr, new DataView(memory.buffer)).revision,
   0, identityWire), ST_OK, "identity survives native restore");
 require_(new DataView(memory.buffer).getBigUint64(identityWire, true) === 0x102n, "restored identity high bits");
@@ -281,6 +284,8 @@ function readState(pointer, view) {
     revision: view.getBigUint64(pointer, true),
     strokeCount: view.getUint32(pointer + 8, true),
     activePoints: view.getUint32(pointer + 12, true),
+    canUndo: view.getUint32(pointer + 20, true),
+    canRedo: view.getUint32(pointer + 24, true),
   };
 }
 

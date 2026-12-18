@@ -73,6 +73,8 @@ fn opaque_ids_round_trip_through_c_abi_and_native_snapshot() {
     let restored = Handle::new();
     assert_eq!(unsafe { st_load(restored.0, bytes, size) }, 0);
     assert_eq!(unsafe { st_get_state(restored.0, &mut state) }, 0);
+    assert_eq!(state.can_undo, 0);
+    assert_eq!(state.can_redo, 0);
     assert_eq!(
         unsafe { st_read_stroke_id(restored.0, state.revision, 0, &mut live) },
         0

@@ -492,6 +492,7 @@ impl Document {
 
     pub fn load(&mut self, bytes: &[u8]) -> Result<()> {
         self.ensure_idle()?;
+        let legacy_import_history = !crate::codec::has_persistent_identity(bytes);
         let decoded = crate::codec::decode(bytes)?;
         if self.page_id != 0 && decoded.page_id != 0 && self.page_id != decoded.page_id {
             return Err(Error::InvalidData);
@@ -502,7 +503,11 @@ impl Document {
             d.retained_strokes = d.strokes.len();
             d.page_id = decoded.page_id;
             d.undo.clear();
-            d.undo.extend((0..d.strokes.len()).map(|_| Edit::Add(None)));
+            // 身份格式用于账号同步恢复：把已有笔划当成新操作会让一次撤销误删全部云端内容。
+            // 旧格式的导入撤销契约不变，见 M4 / M20。
+            if legacy_import_history {
+                d.undo.extend((0..d.strokes.len()).map(|_| Edit::Add(None)));
+            }
             d.redo.clear();
             Ok(())
         })

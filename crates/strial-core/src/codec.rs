@@ -10,6 +10,10 @@ const MAGIC_V3: &[u8; 8] = b"STRIAL03";
 // 格式 4 在每个笔划头部增加 128 位宿主身份，样本沿用地道与轴向。
 const MAGIC_V4: &[u8; 8] = b"STRIAL04";
 
+pub(crate) fn has_persistent_identity(bytes: &[u8]) -> bool {
+    bytes.starts_with(MAGIC_V4)
+}
+
 fn write_header(bytes: &mut Vec<u8>, magic: &[u8; 8], version: u32, strokes: usize) {
     bytes.extend_from_slice(magic);
     bytes.extend_from_slice(&version.to_le_bytes());

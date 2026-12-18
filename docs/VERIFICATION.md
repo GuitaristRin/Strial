@@ -11,7 +11,7 @@
 | Windows C 静态链接 | **677 项** | ✅ 真跑 | 同上（`ST_STATIC` 路径） |
 | Windows C# 宿主 | **547 项** | ✅ 真跑 | 同上 `-IncludeCSharp` |
 | 便签验证器（仓库外 GUI） | **129 项** | ✅ 真跑 | `Strial.Verifier --selftest` |
-| WebAssembly（Node） | **77 项** | ✅ 真跑 | `tools/wasm-smoke.mjs` |
+| WebAssembly（Node） | **79 项** | ✅ 真跑 | `tools/wasm-smoke.mjs` |
 | .NET NuGet 消费方 | **11 项** | ✅ 真跑 | `tools/pack-nuget.ps1` |
 | Android 三 ABI | 52 C 导出 + 24 JNI 导出 × 3 | ⚠️ 编译 + 符号 | `tools/build-android.ps1` |
 | Linux x86_64 | 52 导出 + 依赖清单 | ⚠️ 编译 + 符号 | `tools/build-linux.ps1` |
@@ -52,7 +52,7 @@ pwsh tools/pack-nuget.ps1
   视口/预测/轴向/边界/预置/重采样/刷新率/剪切/切点标记/宿主分配。**动态与静态两条链接路径各跑一遍**。
 - **C# 547**：绑定层的编组、错误映射、快照往返、剪贴板、释放时序；`-IncludeCSharp` 时与 C 宿主比对同一份快照。
 - **验证器 129**：真实渲染 + 交互层面的检查（含局部擦除的观感对比、切点圆缺口）。
-- **WASM 77**：先在 wasm 里核对 28 个必需导出，再跑一遍编辑闭环（写入/派生/快照/撤销/擦除切分与切点/边界/平移/预置/重采样）。
+- **WASM 79**：先在 wasm 里核对 28 个必需导出，再跑一遍编辑闭环（写入/派生/快照/撤销/擦除切分与切点/边界/平移/预置/重采样）；含 128 位身份、格式 4 导入空用户历史和压感 presence。
 
 ## 明确未验证
 
