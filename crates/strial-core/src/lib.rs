@@ -130,6 +130,8 @@ pub struct StrokeInfo {
 
 #[derive(Debug)]
 pub(crate) struct Stroke {
+    /// 宿主业务身份，0 为未提供；不是数组下标，也不由引擎随机生成。
+    pub id: u128,
     pub width: f64,
     pub color: u32,
     pub points: Vec<Sample>,
@@ -145,6 +147,7 @@ impl Stroke {
             return Err(Error::InvalidArgument);
         }
         Ok(Self {
+            id: 0,
             width,
             color,
             points: Vec::new(),

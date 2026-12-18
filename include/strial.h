@@ -183,6 +183,16 @@ void ST_CALL st_free(uint8_t *pointer, uint32_t size);
 #define ST_FLAG_PRESSURE UINT32_C(1)
 #define ST_FLAG_CUT_END UINT32_C(2)
 
+/* M20 宿主身份：0 为未提供；下标不是持久身份。 */
+#define ST_FEATURE_STROKE_IDENTITY UINT64_C(131072)
+typedef struct StStrokeId { uint64_t high, low; } StStrokeId;
+StStatus ST_CALL st_begin_with_id(StHandle handle, double width, uint32_t color,
+    const StStrokeId *id);
+StStatus ST_CALL st_read_stroke_id(StHandle handle, uint64_t revision, uint32_t index,
+    StStrokeId *out_id);
+StStatus ST_CALL st_set_stroke_id(StHandle handle, uint64_t revision, uint32_t index,
+    const StStrokeId *id);
+
 /* M16 原子剪切：编码剪贴板 + 同一个撤销条目内删除选区，参 spec/M16.md。 */
 #define ST_FEATURE_ATOMIC_CUT UINT64_C(16384)
 StStatus ST_CALL st_cut_strokes(StHandle handle, uint64_t revision,

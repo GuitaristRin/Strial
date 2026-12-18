@@ -6,12 +6,12 @@
 
 | 层 | 断言/检查数 | 等级 | 证据来源 |
 | --- | --- | --- | --- |
-| Rust workspace（引擎 + ABI + JNI） | **220 项** | ✅ 真跑 | `cargo test --workspace` |
+| Rust workspace（引擎 + ABI + JNI） | **224 项** | ✅ 真跑 | `cargo test --workspace` |
 | Windows C 动态加载 | **677 项** | ✅ 真跑 | SDK 内 `verify-sdk.ps1`（源码树外） |
 | Windows C 静态链接 | **677 项** | ✅ 真跑 | 同上（`ST_STATIC` 路径） |
 | Windows C# 宿主 | **547 项** | ✅ 真跑 | 同上 `-IncludeCSharp` |
 | 便签验证器（仓库外 GUI） | **129 项** | ✅ 真跑 | `Strial.Verifier --selftest` |
-| WebAssembly（Node） | **54 项** | ✅ 真跑 | `tools/wasm-smoke.mjs` |
+| WebAssembly（Node） | **79 项** | ✅ 真跑 | `tools/wasm-smoke.mjs` |
 | .NET NuGet 消费方 | **11 项** | ✅ 真跑 | `tools/pack-nuget.ps1` |
 | Android 三 ABI | 52 C 导出 + 24 JNI 导出 × 3 | ⚠️ 编译 + 符号 | `tools/build-android.ps1` |
 | Linux x86_64 | 52 导出 + 依赖清单 | ⚠️ 编译 + 符号 | `tools/build-linux.ps1` |
@@ -46,13 +46,13 @@ pwsh tools/pack-nuget.ps1
 
 ## 断言覆盖什么
 
-- **Rust workspace（220）**：核心几何与编辑语义（切分、变换、形状拟合、预测、重采样、预置）、快照编解码与格式兼容、
+- **Rust workspace（224）**：核心几何与编辑语义（切分、变换、形状拟合、预测、重采样、预置）、快照编解码与格式兼容、
   撤销重做与预算、以及 C ABI 的指针/容量/错误码路径、JNI 层编译期约束。
 - **C 677**：与 C# 共用同一份行为断言（`examples/c/smoke.c`），逐里程碑：输入/派生/撤销/命中/擦除/选区/变换/形状/
   视口/预测/轴向/边界/预置/重采样/刷新率/剪切/切点标记/宿主分配。**动态与静态两条链接路径各跑一遍**。
 - **C# 547**：绑定层的编组、错误映射、快照往返、剪贴板、释放时序；`-IncludeCSharp` 时与 C 宿主比对同一份快照。
 - **验证器 129**：真实渲染 + 交互层面的检查（含局部擦除的观感对比、切点圆缺口）。
-- **WASM 54**：先在 wasm 里核对 28 个必需导出，再跑一遍编辑闭环（写入/派生/快照/撤销/擦除切分与切点/边界/平移/预置/重采样）。
+- **WASM 79**：先在 wasm 里核对 28 个必需导出，再跑一遍编辑闭环（写入/派生/快照/撤销/擦除切分与切点/边界/平移/预置/重采样）；含 128 位身份、格式 4 导入空用户历史和压感 presence。
 
 ## 明确未验证
 

@@ -1,6 +1,7 @@
 use crate::{
+    StrokeId,
     buffers::{input, output, required},
-    create, guard, with_doc,
+    create, guard, stroke_id, with_doc,
 };
 use strial_core::{
     Bounds, BrushKind, BrushOptions, BrushPoint, Error, MAX_BATCH, MAX_POINTS,
@@ -65,6 +66,41 @@ pub unsafe extern "C" fn st_get_stroke(
             out_info.write(info);
         }
         Ok(())
+    })
+}
+
+/// # Safety
+/// 输出身份缓冲区有效、对齐且独占；索引及 revision 遵循读取规则。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn st_read_stroke_id(
+    handle: u64,
+    revision: u64,
+    index: u32,
+    out_id: *mut StrokeId,
+) -> u32 {
+    guard(|| {
+        required(out_id)?;
+        let id = with_doc(handle, |d| d.read_stroke_id(revision, index))?;
+        unsafe {
+            out_id.write(stroke_id(id));
+        }
+        Ok(())
+    })
+}
+
+/// # Safety
+/// 身份指针有效、对齐；只能为尚未分配身份的笔划初始化一次。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn st_set_stroke_id(
+    handle: u64,
+    revision: u64,
+    index: u32,
+    id: *const StrokeId,
+) -> u32 {
+    guard(|| {
+        required(id)?;
+        let id = unsafe { id.read() };
+        with_doc(handle, |d| d.set_stroke_id(revision, index, id.value()))
     })
 }
 
@@ -157,6 +193,8 @@ mod resample_tests;
 mod select_tests;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod stroke_id_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

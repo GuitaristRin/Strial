@@ -28,7 +28,7 @@ node tools/wasm-smoke.mjs target/wasm32-unknown-unknown/release/strial.wasm
 ```
 
 - `tools/wasm-smoke.mjs` 直接调 C ABI：建文档、写入、派生笔刷点、快照往返、撤销重做、局部擦除与切点标记、
-  文档边界与整份平移、笔型预置、重采样。**53 项断言**，全部通过。
+  文档边界与整份平移、笔型预置、重采样。**77 项断言**，全部通过。
 - 宿主不能自己 malloc，因此用 `st_alloc` / `st_free`（M18）在模块内申请缓冲区；`u64` 参数在 JS 侧必须传 BigInt。
 - 已知限制：`wasm32-unknown-unknown` 上是 `panic = abort`，`guard()` 里的 `catch_unwind` 不再把 panic 变成 `ST_INTERNAL`，
   而是直接 trap。宿主应把 trap 当作"引擎不可用"处理。没有线程，`std::sync::Mutex` 退化为无竞争。
