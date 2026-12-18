@@ -6,7 +6,7 @@
 
 将 M0 的接口审查推进到实际跨语言调用。沿用 D1/D2 的纯引擎、Rust 核心与 C# / Kotlin 原生适配方向；本阶段不拥有应用窗口、不验证书写手感。
 
-行为真源为 [M0 规格](../spec/M0.md) 与 [C 头文件](../include/scratchmark.h)；[接口审查](M1_INTERFACE_REVIEW.md) 只作参考，建议不自动成为契约。适配层的实验契约先写规格，再写代码。
+行为真源为 [M0 规格](../spec/M0.md) 与 [C 头文件](../include/strial.h)；[接口审查](M1_INTERFACE_REVIEW.md) 只作参考，建议不自动成为契约。适配层的实验契约先写规格，再写代码。
 
 ## 本轮范围
 

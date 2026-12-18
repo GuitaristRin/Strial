@@ -37,21 +37,21 @@ cargo build --release --workspace
 再加一次 SDK 独立验收（在源码树外解压、用系统 GCC 与 .NET 构建）：
 
 ```powershell
-pwsh tools/build-sdk.ps1                       # 产出 dist/scratchmark-<ver>-<target>-<hash>.zip
+pwsh tools/build-sdk.ps1                       # 产出 dist/strial-<ver>-<target>-<hash>.zip
 # 解压到临时目录后：
 pwsh <解压目录>/verify-sdk.ps1 -IncludeCSharp  # C 动态 662 / C 静态 662 / C# 547
 ```
 
-Windows 上还有仓库外的临时验证器（`..\Scratchmark-Verifier`），它不是本仓的一部分：
-`Scratchmark.Verifier.exe --selftest --dll <sdk>/bin/scratchmark.dll`，当前 **129 项**。
+Windows 上还有仓库外的临时验证器（`..\Strial-Verifier`），它不是本仓的一部分：
+`Strial.Verifier.exe --selftest --dll <sdk>/bin/strial.dll`，当前 **129 项**。
 
 ## 四平台构建脚本
 
 ```powershell
-pwsh tools/build-wasm.ps1      # wasm32 → dist/wasm/scratchmark.wasm，并跑 Node 冒烟（54 项）
+pwsh tools/build-wasm.ps1      # wasm32 → dist/wasm/strial.wasm，并跑 Node 冒烟（54 项）
 pwsh tools/build-android.ps1   # 三个 ABI → dist/android/jniLibs，核对 52 个 C + 24 个 JNI 导出
-pwsh tools/build-linux.ps1     # zig 交叉链接 → dist/linux/libscratchmark.so，核对符号与依赖
-pwsh tools/pack-nuget.ps1      # → dist/nuget/Scratchmark.<ver>.nupkg，并用临时工程装包验收
+pwsh tools/build-linux.ps1     # zig 交叉链接 → dist/linux/libstrial.so，核对符号与依赖
+pwsh tools/pack-nuget.ps1      # → dist/nuget/Strial.<ver>.nupkg，并用临时工程装包验收
 ```
 
 每层的验证等级与已知限制见 [PLATFORMS.md](PLATFORMS.md)，矩阵见 [VERIFICATION.md](VERIFICATION.md)。
@@ -60,9 +60,9 @@ pwsh tools/pack-nuget.ps1      # → dist/nuget/Scratchmark.<ver>.nupkg，并用
 
 | 路径 | 作用 | 约束 |
 | --- | --- | --- |
-| `crates/scratchmark-core` | 全部引擎语义 | **不许有窗口、文件、网络、线程调度**；只依赖 std |
-| `crates/scratchmark-ffi` | C ABI（`cdylib` + `staticlib`） | 只做编组：句柄表、`catch_unwind`、指针校验 |
-| `crates/scratchmark-jni` | JNI 层，24 个导出 | 只做编组，语义来自 core；自带句柄表 |
+| `crates/strial-core` | 全部引擎语义 | **不许有窗口、文件、网络、线程调度**；只依赖 std |
+| `crates/strial-ffi` | C ABI（`cdylib` + `staticlib`） | 只做编组：句柄表、`catch_unwind`、指针校验 |
+| `crates/strial-jni` | JNI 层，24 个导出 | 只做编组，语义来自 core；自带句柄表 |
 | `bindings/csharp` | P/Invoke 绑定 | 不复制语义；`Engine()` 无参会按 RID 解析原生库 |
 | `bindings/kotlin` | Kotlin 封装 + AAR 骨架 | 同上 |
 | `examples/c`、`examples/csharp` | 冒烟与用法示例 | 与 `verify-sdk` 共用断言，不许只验证“能链接” |
@@ -101,13 +101,13 @@ pwsh tools/pack-nuget.ps1      # → dist/nuget/Scratchmark.<ver>.nupkg，并用
 
 ```powershell
 # 单测一个模块
-cargo test -p scratchmark-core --test erase_path
+cargo test -p strial-core --test erase_path
 
 # 只看引擎层的失败
 cargo test --workspace 2>&1 | Select-String "FAILED|panicked"
 
 # 验证器截图（仓库外）
-..\Scratchmark-Verifier\bin\Debug\net9.0-windows\Scratchmark.Verifier.exe --demo --capture out.png --size 900x760 --dll <sdk>\bin\scratchmark.dll
+..\Strial-Verifier\bin\Debug\net9.0-windows\Strial.Verifier.exe --demo --capture out.png --size 900x760 --dll <sdk>\bin\strial.dll
 
 # 提交前一次性
 cargo fmt --all -- --check; cargo test --workspace; cargo clippy --workspace --all-targets -- -D warnings

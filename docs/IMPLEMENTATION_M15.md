@@ -7,11 +7,11 @@
 
 M10 的预测只有“最大预测时间”（`horizon_us`）。原生侧还按**刷新率**限制一帧能补多长。
 本轮加一个扩展选项：刷新率大于 0 时，有效时间窗取 `min(horizon_us, 1e6 / refresh_rate_hz)`；
-刷新率为 0 表示未提供，行为与 M10 逐位一致。**M10 的签名与结构不动**（新增 `sm_predict_ex` 与 `SmPredictionOptionsEx`）。
+刷新率为 0 表示未提供，行为与 M10 逐位一致。**M10 的签名与结构不动**（新增 `st_predict_ex` 与 `StPredictionOptionsEx`）。
 
 ## 本轮范围
 
-1. `SmPredictionOptionsEx`（在 M10 选项后加 `refresh_rate_hz`）与 `sm_predict_ex`。
+1. `StPredictionOptionsEx`（在 M10 选项后加 `refresh_rate_hz`）与 `st_predict_ex`。
 2. 有效时间窗计算与校验；其余预测语义与 M10 一致（速度合成、长度上限、域截断、笔宽、空预测）。
 3. C ABI 新增 1 个导出与 features bit 13；C# 新增 `PredictionOptionsEx` 与 `PredictEx`；加载时核对 bit 0–13。
 4. C 示例、C# 静默宿主、SDK 构建与验收脚本同步更新。
@@ -19,7 +19,7 @@ M10 的预测只有“最大预测时间”（`horizon_us`）。原生侧还按*
 
 ## 验收
 
-- `refresh_rate_hz = 0` 与 `sm_predict` 同参数逐点相同；240 Hz 下预测长度短于 16 ms 窗；10000 Hz 由刷新率决定。
+- `refresh_rate_hz = 0` 与 `st_predict` 同参数逐点相同；240 Hz 下预测长度短于 16 ms 窗；10000 Hz 由刷新率决定。
 - 非法刷新率（负 / 非有限 / 超 10000）与 M10 的全部非法组合都被拒绝且不写输出。
 - 原 M0–M14 断言与共享夹具不改动，全部保持通过。
 - fmt / workspace test / clippy -D warnings / release 通过；SDK 独立目录 C 动态、静态与 C# 宿主实际运行通过。

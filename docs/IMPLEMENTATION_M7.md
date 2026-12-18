@@ -10,10 +10,10 @@
 
 ## 本轮范围
 
-1. `SmTransform`：6 系数仿射矩阵，校验有限性与行列式范围，`NULL` 表示恒等（仅在粘贴允许）。
-2. `sm_transform_strokes`：按索引原位变换，时间戳 / 压力 / `flags` 不变，线宽按 `√|det|`，一次调用一个撤销条目，任何一点越界即整次失败。
-3. `sm_copy_strokes`：只读导出选区为格式 1 快照字节，容量语义与 `sm_save` 一致。
-4. `sm_paste`：只接受格式 1，可选变换，追加到最上层，一次调用一个撤销条目，预算与原子性按 M6 规则。
+1. `StTransform`：6 系数仿射矩阵，校验有限性与行列式范围，`NULL` 表示恒等（仅在粘贴允许）。
+2. `st_transform_strokes`：按索引原位变换，时间戳 / 压力 / `flags` 不变，线宽按 `√|det|`，一次调用一个撤销条目，任何一点越界即整次失败。
+3. `st_copy_strokes`：只读导出选区为格式 1 快照字节，容量语义与 `st_save` 一致。
+4. `st_paste`：只接受格式 1，可选变换，追加到最上层，一次调用一个撤销条目，预算与原子性按 M6 规则。
 5. 编辑历史新增“整批插入”条目；变换复用 M5 的“按下标替换”。
 6. C ABI 新增 3 个导出与 features bit 5；C# 新增 `TransformStrokes` / `CopyStrokes` / `PasteStrokes` 与托管 `Transform` 结构；加载时核对 bit 0–5。
 7. C 示例、C# 静默宿主、SDK 构建与验收脚本同步更新。

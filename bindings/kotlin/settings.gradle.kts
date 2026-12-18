@@ -1,1 +1,1 @@
-rootProject.name = "scratchmark-android"
+rootProject.name = "strial-android"

@@ -1,4 +1,4 @@
-// Android 库（AAR）骨架：只负责把预编译的 libscratchmark*.so 打进 AAR。
+// Android 库（AAR）骨架：只负责把预编译的 libstrial*.so 打进 AAR。
 // 原生库用 tools/build-android.ps1 生成到 dist/android/jniLibs，构建前先拷到 src/main/jniLibs。
 plugins {
     id("com.android.library") version "8.7.0"
@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.scratchmark"
+    namespace = "com.strial"
     compileSdk = 35
 
     defaultConfig {

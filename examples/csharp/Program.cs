@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Scratchmark;
+using Strial;
 
 internal static unsafe partial class Program
 {
@@ -13,7 +13,7 @@ internal static unsafe partial class Program
     private static void Expect(Status status, Action action)
     {
         try { action(); }
-        catch (ScratchmarkException error) { Require(error.Status == status, status.ToString()); return; }
+        catch (StrialException error) { Require(error.Status == status, status.ToString()); return; }
         throw new Exception($"expected {status}");
     }
 

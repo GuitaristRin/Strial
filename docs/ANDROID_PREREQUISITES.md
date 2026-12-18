@@ -19,7 +19,7 @@
 1. NDK 的 8,627 个文件相对路径 / 大小与源目录一致；source.properties、clang.exe、llvm-readelf.exe、API 头及 ARM64 API 26 libc.so 的 SHA-256 均相同。清单总字节数为 2,158,087,806。
 2. 已部署 Clang 21.0.0 实际交叉编译 / 链接 API 26 的 ARM64 与 x86_64 共享库探针。探针静态断言通过当前 C 头文件布局，两种 ELF 的 LOAD 段均为 0x4000 对齐。证据：`artifacts/ndk-r30-deployment.json`、`ndk-r30-copy.log`、`ndk-r30-probe-*-elf.txt`。
 3. Rust Android 标准库目标仍未安装；本次部署授权不扩大为网络安装或 Android 引擎运行。无需重装 SDK、Studio、Kotlin 或 Gradle。
-4. JNI/Kotlin 实验规格与独立宿主验收、本仓 Android 构建入口仍需建立。探针不是 Scratchmark Rust SO，不构成 JNI、引擎运行或设备手感证据。
+4. JNI/Kotlin 实验规格与独立宿主验收、本仓 Android 构建入口仍需建立。探针不是 Strial Rust SO，不构成 JNI、引擎运行或设备手感证据。
 
 ## 后续配置入口（暂缓）
 
@@ -40,7 +40,7 @@ rustup target add aarch64-linux-android
 # 在独立构建终端使用；避免影响 Windows GNU 构建。
 $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = Join-Path $ndkRoot 'toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe'
 $env:RUSTFLAGS = "-C link-arg=--target=aarch64-linux-android$minimumApi"
-cargo build -p scratchmark-ffi --release --locked --target aarch64-linux-android
+cargo build -p strial-ffi --release --locked --target aarch64-linux-android
 ```
 
 后续还需实际构建 Rust 引擎 SO 并验证 JNI 加载、错误与编辑闭环。尚无引擎 SO、JNI、AAR、Android 引擎运行或设备手感证据。本轮只复制已有 NDK 并验证 C 探针，未下载组件、未连接设备、未写未编译的 JNI/Kotlin 占位实现。

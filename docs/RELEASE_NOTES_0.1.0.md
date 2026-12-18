@@ -19,11 +19,11 @@
 
 | 制品 | 内容 | 验证 |
 | --- | --- | --- |
-| `scratchmark-0.1.0-*-windows*.zip` | DLL + 静态库 + 头 + 规格 + C/C# 示例 + `verify-sdk` | ✅ C 677 项 ×2（动态/静态）、C# 547 项 |
-| `scratchmark-0.1.0.wasm` | WebAssembly 模块 | ✅ Node 里 54 项 |
-| `scratchmark-0.1.0-android.zip` | 3 ABI × (`libscratchmark.so` + `libscratchmark_jni.so`) + Kotlin 源码 + AAR 骨架 | ⚠️ 仅编译与符号核对（每 ABI 52 + 24 个导出） |
-| `scratchmark-0.1.0-linux-x86_64.tar.gz` | `libscratchmark.so`（glibc 2.17 基线）+ 头 | ⚠️ 仅编译 / 符号 / 依赖核对 |
-| `Scratchmark.0.1.0.nupkg` | .NET 绑定 + `runtimes/win-x64/native` | ✅ 消费方装包后 11 项 |
+| `strial-0.1.0-*-windows*.zip` | DLL + 静态库 + 头 + 规格 + C/C# 示例 + `verify-sdk` | ✅ C 677 项 ×2（动态/静态）、C# 547 项 |
+| `strial-0.1.0.wasm` | WebAssembly 模块 | ✅ Node 里 54 项 |
+| `strial-0.1.0-android.zip` | 3 ABI × (`libstrial.so` + `libstrial_jni.so`) + Kotlin 源码 + AAR 骨架 | ⚠️ 仅编译与符号核对（每 ABI 52 + 24 个导出） |
+| `strial-0.1.0-linux-x86_64.tar.gz` | `libstrial.so`（glibc 2.17 基线）+ 头 | ⚠️ 仅编译 / 符号 / 依赖核对 |
+| `Strial.0.1.0.nupkg` | .NET 绑定 + `runtimes/win-x64/native` | ✅ 消费方装包后 11 项 |
 
 **明确未验证**：Android 运行时（无设备/模拟器）、Android AAR 组装（本机无 gradle/kotlinc）、
 Android 15+ 16 KB 页对齐、Linux 运行时、iOS（需 macOS/Xcode）、真机手写笔的倾斜与压力读数、

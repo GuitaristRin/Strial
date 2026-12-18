@@ -11,8 +11,8 @@
 
 ## 本轮范围
 
-1. `sm_document_bounds`：已提交笔划的并集边界 + 笔划数，含笔宽；空文档 `found=0`；只读。
-2. `sm_translate_all`：整份平移，一次调用一个撤销条目；越界整次失败；空文档空操作。
+1. `st_document_bounds`：已提交笔划的并集边界 + 笔划数，含笔宽；空文档 `found=0`；只读。
+2. `st_translate_all`：整份平移，一次调用一个撤销条目；越界整次失败；空文档空操作。
 3. 页面尺寸归属写进 `spec/M12.md` 与 `HOST_INTEGRATION.md`：引擎不入快照、宿主自行保留。
 4. C ABI 新增 2 个导出与 features bit 10；C# 新增 `DocumentBounds`、`TranslateAll`；加载时核对 bit 0–10。
 5. C 示例、C# 静默宿主、SDK 构建与验收脚本同步更新。

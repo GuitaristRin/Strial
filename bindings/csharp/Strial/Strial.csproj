@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- NuGet 打包：原生库按 RID 放进 runtimes/，宿主用无参 Engine() 即可解析。 -->
+  <PropertyGroup>
+    <PackageId>Strial</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Strial</Authors>
+    <Description>无 UI 的手写笔迹引擎（实验性 C ABI 1）；Windows x64 原生库随包分发。</Description>
+    <PackageTags>handwriting;ink;stroke;native</PackageTags>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/GuitaristRin/Strial</RepositoryUrl>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(StrialNativeDll)' != ''">
+    <None Include="$(StrialNativeDll)" Pack="true" PackagePath="runtimes/win-x64/native/strial.dll" />
+  </ItemGroup>
+</Project>
+

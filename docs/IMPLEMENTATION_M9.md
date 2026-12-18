@@ -6,15 +6,15 @@
 ## 目标与真源
 
 给视口补上旋转，并把宿主真正需要的两个辅助一起做成纯函数：以视口点为锚缩放、把页面边界适配进视口矩形。
-旧 `SmViewport` 与五个旧导出保持逐位不变，新能力走新结构，旧宿主不受影响。
+旧 `StViewport` 与五个旧导出保持逐位不变，新能力走新结构，旧宿主不受影响。
 
 ## 本轮范围
 
-1. `SmViewportEx { scale, angle, offset_x, offset_y, reserved }`：先缩放、再旋转、最后平移；逆变换为 `R(−θ)·((v − offset)/scale)`。
+1. `StViewportEx { scale, angle, offset_x, offset_y, reserved }`：先缩放、再旋转、最后平移；逆变换为 `R(−θ)·((v − offset)/scale)`。
 2. 五个扩展导出：页面 ↔ 视口、线宽（只随 `scale`）、旋转后轴对齐外接框。
-3. `sm_viewport_ex_zoom_at`：`offset' = anchor − (anchor − offset)·factor`，锚点下的页面点不动。
-4. `sm_viewport_ex_fit`：按旋转后外接框等比缩放并居中，带内边距。
-5. C ABI 新增 7 个导出与 features bit 7；`SmViewport` 与旧导出不改。
+3. `st_viewport_ex_zoom_at`：`offset' = anchor − (anchor − offset)·factor`，锚点下的页面点不动。
+4. `st_viewport_ex_fit`：按旋转后外接框等比缩放并居中，带内边距。
+5. C ABI 新增 7 个导出与 features bit 7；`StViewport` 与旧导出不改。
 6. C# 新增 `ViewportEx` 与对应方法；加载时核对 bit 0–7。
 7. C 示例、C# 静默宿主、SDK 构建与验收脚本同步更新。
 8. 便签验证器改用 `ViewportEx`：滚轮以光标为锚缩放、Ctrl+[ / Ctrl+] 旋转、适应窗口走引擎的 fit。

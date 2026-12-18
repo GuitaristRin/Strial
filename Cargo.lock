@@ -114,22 +114,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "scratchmark-core"
+name = "strial-core"
 version = "0.1.0"
 
 [[package]]
-name = "scratchmark-ffi"
+name = "strial-ffi"
 version = "0.1.0"
 dependencies = [
- "scratchmark-core",
+ "strial-core",
 ]
 
 [[package]]
-name = "scratchmark-jni"
+name = "strial-jni"
 version = "0.1.0"
 dependencies = [
  "jni",
- "scratchmark-core",
+ "strial-core",
 ]
 
 [[package]]

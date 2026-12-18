@@ -14,39 +14,39 @@ $log = Join-Path $root 'dist/build-sdk.log'
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'dist') | Out-Null
 & (Join-Path $root 'tools/build-sdk.ps1') *> $log
 $version = (Select-String -Path (Join-Path $root 'Cargo.toml') -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
-$zipPath = Get-ChildItem (Join-Path $root 'dist') -Filter "scratchmark-$version-*.zip" |
+$zipPath = Get-ChildItem (Join-Path $root 'dist') -Filter "strial-$version-*.zip" |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $zipPath) { Get-Content $log | Select-Object -Last 15; throw "build-sdk 没有产出 scratchmark-$version-*.zip" }
+if (-not $zipPath) { Get-Content $log | Select-Object -Last 15; throw "build-sdk 没有产出 strial-$version-*.zip" }
 $zipPath = $zipPath.FullName
-$unpacked = Join-Path $env:TEMP ('scratchmark-nuget-sdk-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$unpacked = Join-Path $env:TEMP ('strial-nuget-sdk-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 Expand-Archive -LiteralPath $zipPath -DestinationPath $unpacked
-$dll = Get-ChildItem $unpacked -Recurse -Filter 'scratchmark.dll' | Where-Object { $_.FullName -match '\\bin\\' } |
+$dll = Get-ChildItem $unpacked -Recurse -Filter 'strial.dll' | Where-Object { $_.FullName -match '\\bin\\' } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $dll) { throw '找不到 scratchmark.dll' }
+if (-not $dll) { throw '找不到 strial.dll' }
 Write-Host "原生库: $($dll.FullName)"
 
 $packDir = Join-Path $root 'dist/nuget'
 New-Item -ItemType Directory -Force -Path $packDir | Out-Null
-& dotnet pack (Join-Path $root 'bindings/csharp/Scratchmark/Scratchmark.csproj') `
-    -c $Configuration -o $packDir -p:ScratchmarkNativeDll=$($dll.FullName)
+& dotnet pack (Join-Path $root 'bindings/csharp/Strial/Strial.csproj') `
+    -c $Configuration -o $packDir -p:StrialNativeDll=$($dll.FullName)
 if ($LASTEXITCODE -ne 0) { throw 'dotnet pack 失败' }
 
-$nupkg = Get-ChildItem $packDir -Filter "Scratchmark.$version.nupkg" | Select-Object -First 1
+$nupkg = Get-ChildItem $packDir -Filter "Strial.$version.nupkg" | Select-Object -First 1
 if (-not $nupkg) { throw '没有产出 nupkg' }
 Write-Host ("包: {0} ({1:N0} 字节)" -f $nupkg.Name, $nupkg.Length)
 
 # 验证：临时工程装这个包，用无参 Engine() 跑一段冒烟。
-$probe = Join-Path $env:TEMP ('scratchmark-nuget-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$probe = Join-Path $env:TEMP ('strial-nuget-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $probe | Out-Null
 Copy-Item (Join-Path $root 'tools/nuget-probe/Program.cs') $probe -Force
 Copy-Item (Join-Path $root 'tools/nuget-probe/Probe.csproj') $probe -Force
 # 同名同版本包会被全局缓存复用，清掉再装，否则验证的是上一次的包。
-$cachePath = Join-Path $env:USERPROFILE ".nuget/packages/scratchmark/$version"
+$cachePath = Join-Path $env:USERPROFILE ".nuget/packages/strial/$version"
 if (Test-Path $cachePath) { Remove-Item $cachePath -Recurse -Force }
 
 Push-Location $probe
 try {
-    & dotnet add package Scratchmark --source $packDir --version $version 2>&1 | Select-Object -Last 3
+    & dotnet add package Strial --source $packDir --version $version 2>&1 | Select-Object -Last 3
     if ($LASTEXITCODE -ne 0) { throw '安装本地包失败' }
     & dotnet run -c Release
     if ($LASTEXITCODE -ne 0) { throw 'NuGet 消费方冒烟失败' }

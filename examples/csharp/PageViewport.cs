@@ -1,4 +1,4 @@
-using Scratchmark;
+using Strial;
 
 internal static partial class Program
 {
@@ -52,7 +52,7 @@ internal static partial class Program
 
         // 设置页面标识后快照为格式 2，跨页标识冲突拒绝，未设置标识的引擎整份恢复。
         byte[] snapshot = engine.Save();
-        Require(snapshot.AsSpan(0, 8).SequenceEqual("SCRATCH2"u8), "snapshot carries page reference");
+        Require(snapshot.AsSpan(0, 8).SequenceEqual("STRIAL02"u8), "snapshot carries page reference");
         using var conflicting = new Engine(dll);
         conflicting.SetPageId(43);
         Expect(Status.InvalidData, () => conflicting.Load(snapshot));

@@ -57,56 +57,56 @@ echo "== checksum =="
 echo "== host build =="
 cc -std=c11 -Wall -Wextra -Werror -I "$sdk/include" "$sdk/examples/smoke.c" -o "$work/smoke"
 ldd "$work/smoke" | tee "$work/ldd-dynamic.txt"
-if grep -q libscratchmark "$work/ldd-dynamic.txt"; then
-    echo "verify-sdk: 动态宿主不应直接依赖 libscratchmark，示例使用运行时加载。" >&2
+if grep -q libstrial "$work/ldd-dynamic.txt"; then
+    echo "verify-sdk: 动态宿主不应直接依赖 libstrial，示例使用运行时加载。" >&2
     exit 1
 fi
 
 echo "== exports =="
 # 与 examples/c/smoke.c 的 API_LIST 保持一致；新增导出时同步此清单。
 expected_exports=(
-    sm_abi_version sm_alloc sm_append sm_append_axes
-    sm_begin sm_bounds_page_to_viewport sm_bounds_page_to_viewport_ex sm_brush_preset
-    sm_brush_preset_width sm_cancel sm_clear sm_copy_strokes
-    sm_create sm_cut_strokes sm_destroy sm_document_bounds
-    sm_erase_indices sm_erase_path sm_erase_stroke sm_features
-    sm_finish sm_free sm_get_page_id sm_get_state
-    sm_get_stroke sm_hit_test sm_lasso_hits sm_load
-    sm_page_to_viewport sm_page_to_viewport_ex sm_paste sm_predict
-    sm_predict_ex sm_read_axes sm_read_brush_points sm_read_points
-    sm_redo sm_regularize_stroke sm_resample_stroke sm_save
-    sm_set_page_id sm_transform_strokes sm_translate_all sm_undo
-    sm_viewport_ex_fit sm_viewport_ex_zoom_at sm_viewport_to_page sm_viewport_to_page_ex
-    sm_width_page_to_viewport sm_width_page_to_viewport_ex sm_width_viewport_to_page sm_width_viewport_to_page_ex)
-nm -D "$sdk/bin/libscratchmark.so" | tee "$work/exports.txt"
+    st_abi_version st_alloc st_append st_append_axes
+    st_begin st_bounds_page_to_viewport st_bounds_page_to_viewport_ex st_brush_preset
+    st_brush_preset_width st_cancel st_clear st_copy_strokes
+    st_create st_cut_strokes st_destroy st_document_bounds
+    st_erase_indices st_erase_path st_erase_stroke st_features
+    st_finish st_free st_get_page_id st_get_state
+    st_get_stroke st_hit_test st_lasso_hits st_load
+    st_page_to_viewport st_page_to_viewport_ex st_paste st_predict
+    st_predict_ex st_read_axes st_read_brush_points st_read_points
+    st_redo st_regularize_stroke st_resample_stroke st_save
+    st_set_page_id st_transform_strokes st_translate_all st_undo
+    st_viewport_ex_fit st_viewport_ex_zoom_at st_viewport_to_page st_viewport_to_page_ex
+    st_width_page_to_viewport st_width_page_to_viewport_ex st_width_viewport_to_page st_width_viewport_to_page_ex)
+nm -D "$sdk/bin/libstrial.so" | tee "$work/exports.txt"
 for symbol in "${expected_exports[@]}"; do
     if ! grep -qE " T ${symbol}$" "$work/exports.txt"; then
         echo "verify-sdk: 缺少动态导出 ${symbol}。" >&2
         exit 1
     fi
 done
-export_count=$(grep -cE ' T sm_' "$work/exports.txt" || true)
+export_count=$(grep -cE ' T st_' "$work/exports.txt" || true)
 if [[ $export_count -ne ${#expected_exports[@]} ]]; then
-    echo "verify-sdk: sm_* 导出数量 ${export_count} 与预期 ${#expected_exports[@]} 不符。" >&2
+    echo "verify-sdk: st_* 导出数量 ${export_count} 与预期 ${#expected_exports[@]} 不符。" >&2
     exit 1
 fi
 
 echo "== static host build =="
 mkdir -p -- "$work/static"
 # 系统库顺序来自 cargo rustc -- --print native-static-libs（Rust 标准库所需）。
-cc -std=c11 -Wall -Wextra -Werror -DSM_STATIC -I "$sdk/include" "$sdk/examples/smoke.c" \
-    "$sdk/lib/libscratchmark.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc \
+cc -std=c11 -Wall -Wextra -Werror -DST_STATIC -I "$sdk/include" "$sdk/examples/smoke.c" \
+    "$sdk/lib/libstrial.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc \
     -o "$work/static/smoke-static"
 ldd "$work/static/smoke-static" | tee "$work/static/imports.txt"
-if grep -q libscratchmark "$work/static/imports.txt"; then
-    echo "verify-sdk: 静态宿主不应依赖 libscratchmark 动态库。" >&2
+if grep -q libstrial "$work/static/imports.txt"; then
+    echo "verify-sdk: 静态宿主不应依赖 libstrial 动态库。" >&2
     exit 1
 fi
 
 echo "== native smoke =="
-"$work/smoke" "$sdk/bin/libscratchmark.so" "$work/roundtrip.scratch"
-"$work/static/smoke-static" "$work/static/roundtrip.scratch"
-if ! cmp -s "$work/roundtrip.scratch" "$work/static/roundtrip.scratch"; then
+"$work/smoke" "$sdk/bin/libstrial.so" "$work/roundtrip.strial"
+"$work/static/smoke-static" "$work/static/roundtrip.strial"
+if ! cmp -s "$work/roundtrip.strial" "$work/static/roundtrip.strial"; then
     echo "verify-sdk: 动态与静态宿主快照不一致。" >&2
     exit 1
 fi

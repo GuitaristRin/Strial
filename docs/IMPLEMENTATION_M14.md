@@ -6,12 +6,12 @@
 
 ## 目标与真源
 
-宿主铺笔触需要“按固定步距取点”，而 Scratchmark 只有逐样本派生（M2）。本轮补一个只读重采样：
+宿主铺笔触需要“按固定步距取点”，而 Strial 只有逐样本派生（M2）。本轮补一个只读重采样：
 `间距 = 笔宽 × 比例`，沿中心线按弧长等距取点，末尾保留原始末点，并把逐点笔宽一并给出。
 
 ## 本轮范围
 
-1. `SmResampleOptions { spacing_ratio, brush, reserved }` 与 `sm_resample_stroke`。
+1. `StResampleOptions { spacing_ratio, brush, reserved }` 与 `st_resample_stroke`。
 2. 取点规则：首点 = 原始首点、按弧长等距、末点 = 原始末点；单点 / 退化笔划返回 1 点；拐角跨段不重复。
 3. 逐点笔宽取 M2 派生值并在相邻派生点间线性插值。
 4. 容量语义：不足时回报所需数量（不写数组），查询模式可用；点数超 `MAX_POINTS` 返回 `LIMIT_EXCEEDED`。

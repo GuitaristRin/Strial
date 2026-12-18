@@ -14,17 +14,17 @@ if [[ $target != "x86_64-unknown-linux-gnu" ]]; then
 fi
 
 cargo build --release --workspace --locked
-version=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[] | select(.name == "scratchmark-ffi") | .version')
+version=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[] | select(.name == "strial-ffi") | .version')
 
-so_path=target/release/libscratchmark.so
-a_path=target/release/libscratchmark.a
+so_path=target/release/libstrial.so
+a_path=target/release/libstrial.a
 if [[ ! -f $so_path ]]; then
     echo "build-sdk: 缺少动态库产物 $so_path。" >&2
     exit 1
 fi
 
 suffix=$(od -An -N4 -tx4 /dev/urandom | tr -d ' \n')
-name="scratchmark-$version-$target-$suffix"
+name="strial-$version-$target-$suffix"
 output=${1:-dist}
 mkdir -p -- "$output"
 output=$(cd -- "$output" && pwd)
@@ -36,7 +36,7 @@ if [[ -f $a_path ]]; then
     mkdir -p -- "$sdk/lib"
     cp -- "$a_path" "$sdk/lib/"
 fi
-cp -- include/scratchmark.h "$sdk/include/"
+cp -- include/strial.h "$sdk/include/"
 cp -- examples/c/smoke.c "$sdk/examples/"
 cp -- spec/M0.md "$sdk/spec/"
 cp -- spec/M2.md "$sdk/spec/"

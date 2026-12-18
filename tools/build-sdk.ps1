@@ -13,18 +13,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'release build failed' }
     $metadata = & cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0) { throw 'cargo metadata failed' }
-    $version = ($metadata.packages | Where-Object { $_.name -eq 'scratchmark-ffi' }).version
+    $version = ($metadata.packages | Where-Object { $_.name -eq 'strial-ffi' }).version
     $suffix = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $name = "scratchmark-$version-$target-$suffix"
+    $name = "strial-$version-$target-$suffix"
     $output = [IO.Path]::GetFullPath((Join-Path $projectRoot $OutputRoot))
     $sdk = Join-Path $output $name
     New-Item -ItemType Directory -Path $sdk -ErrorAction Stop | Out-Null
-    foreach ($dir in @('bin', 'lib', 'include', 'examples', 'spec', 'examples/csharp', 'bindings/csharp/Scratchmark', 'spec/fixtures')) {
+    foreach ($dir in @('bin', 'lib', 'include', 'examples', 'spec', 'examples/csharp', 'bindings/csharp/Strial', 'spec/fixtures')) {
         New-Item -ItemType Directory -Path (Join-Path $sdk $dir) | Out-Null
     }
-    Copy-Item -LiteralPath 'target/release/scratchmark.dll' -Destination (Join-Path $sdk 'bin')
-    Copy-Item -LiteralPath 'target/release/libscratchmark.a' -Destination (Join-Path $sdk 'lib')
-    Copy-Item -LiteralPath 'include/scratchmark.h' -Destination (Join-Path $sdk 'include')
+    Copy-Item -LiteralPath 'target/release/strial.dll' -Destination (Join-Path $sdk 'bin')
+    Copy-Item -LiteralPath 'target/release/libstrial.a' -Destination (Join-Path $sdk 'lib')
+    Copy-Item -LiteralPath 'include/strial.h' -Destination (Join-Path $sdk 'include')
     Copy-Item -LiteralPath 'examples/c/smoke.c' -Destination (Join-Path $sdk 'examples')
     Copy-Item -LiteralPath 'spec/M0.md' -Destination (Join-Path $sdk 'spec')
     Copy-Item -LiteralPath 'spec/M1-CSHARP.md' -Destination (Join-Path $sdk 'spec')
@@ -47,10 +47,10 @@ try {
     Copy-Item -LiteralPath 'spec/fixtures/simple-v1.hex' -Destination (Join-Path $sdk 'spec/fixtures')
     Copy-Item -LiteralPath 'spec/fixtures/simple-v2-page42.hex' -Destination (Join-Path $sdk 'spec/fixtures')
     Copy-Item -LiteralPath 'bindings/csharp/NuGet.Config' -Destination (Join-Path $sdk 'bindings/csharp')
-    foreach ($file in @('Scratchmark.csproj', 'Types.cs', 'Native.cs', 'Engine.cs')) {
-        Copy-Item -LiteralPath (Join-Path 'bindings/csharp/Scratchmark' $file) -Destination (Join-Path $sdk 'bindings/csharp/Scratchmark')
+    foreach ($file in @('Strial.csproj', 'Types.cs', 'Native.cs', 'Engine.cs')) {
+        Copy-Item -LiteralPath (Join-Path 'bindings/csharp/Strial' $file) -Destination (Join-Path $sdk 'bindings/csharp/Strial')
     }
-    foreach ($file in @('Scratchmark.Smoke.csproj', 'Program.cs', 'NativeErrors.cs', 'Brush.cs', 'PageViewport.cs', 'HitErase.cs', 'LocalErase.cs', 'Selection.cs', 'TransformSelection.cs', 'ShapeRegularize.cs', 'ViewportRotation.cs', 'Prediction.cs', 'StylusAxes.cs', 'PageExtent.cs', 'BrushPreset.cs', 'Resample.cs', 'PredictionRefresh.cs', 'AtomicCut.cs', 'CutMark.cs', 'CutMark.cs')) {
+    foreach ($file in @('Strial.Smoke.csproj', 'Program.cs', 'NativeErrors.cs', 'Brush.cs', 'PageViewport.cs', 'HitErase.cs', 'LocalErase.cs', 'Selection.cs', 'TransformSelection.cs', 'ShapeRegularize.cs', 'ViewportRotation.cs', 'Prediction.cs', 'StylusAxes.cs', 'PageExtent.cs', 'BrushPreset.cs', 'Resample.cs', 'PredictionRefresh.cs', 'AtomicCut.cs', 'CutMark.cs', 'CutMark.cs')) {
         Copy-Item -LiteralPath (Join-Path 'examples/csharp' $file) -Destination (Join-Path $sdk 'examples/csharp')
     }
     Copy-Item -LiteralPath 'docs/SDK_README.md' -Destination (Join-Path $sdk 'README.md')

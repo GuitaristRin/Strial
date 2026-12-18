@@ -1,4 +1,4 @@
-Scratchmark
+Strial
 Copyright 2026 GuitaristRin
 
 This product is dual-licensed under either of
@@ -14,7 +14,7 @@ Third-party components distributed in binary form
 
 jni (Rust crate, https://crates.io/crates/jni)
   License: MIT OR Apache-2.0
-  Used by: crates/scratchmark-jni (the Android JNI layer)
+  Used by: crates/strial-jni (the Android JNI layer)
   Copyright its respective authors.
 
 No other third-party code is linked into the distributed binaries beyond the

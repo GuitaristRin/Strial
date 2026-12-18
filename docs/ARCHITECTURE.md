@@ -11,11 +11,11 @@
 宿主（C / C# / Kotlin / JS）
         │  只通过 C ABI 或 JNI 调用
         ▼
-crates/scratchmark-ffi      C ABI（cdylib + staticlib，52 个导出，ABI 1）
-crates/scratchmark-jni      JNI（cdylib，24 个导出）
+crates/strial-ffi      C ABI（cdylib + staticlib，52 个导出，ABI 1）
+crates/strial-jni      JNI（cdylib，24 个导出）
         │  只做编组：句柄表、指针校验、catch_unwind
         ▼
-crates/scratchmark-core     全部引擎语义（只依赖 std，无窗口 / 无文件 / 无网络）
+crates/strial-core     全部引擎语义（只依赖 std，无窗口 / 无文件 / 无网络）
 ```
 
 铁律：**语义只在 core**。FFI 与 JNI 层不实现任何几何、擦除、快照逻辑——否则两个平台会漂移。
@@ -32,7 +32,7 @@ BrushPoint { x: f64, y: f64, width: f64 }                             // 24 字�
 ```
 
 `flags` 是**位域**：bit0 = 该点带真实压力，bit1 = 该点是擦除切出来的端点（M17），其余位必须为 0。
-写入通道（`sm_append` / `sm_append_axes`）拒绝 bit1——切点标记只能由引擎产生，避免宿主伪造。
+写入通道（`st_append` / `st_append_axes`）拒绝 bit1——切点标记只能由引擎产生，避免宿主伪造。
 
 ### 文档
 
@@ -49,9 +49,9 @@ Document {
 
 不变量：
 
-- `revision` 单调递增；新建文档从 **1** 开始（不是 0）。所有写接口都要带 `revision`，不匹配返回 `SM_STALE_REVISION`。
-- 有活动笔划时，除 `append` / `finish` / `cancel` 与只读查询外，编辑类接口返回 `SM_INVALID_STATE`。
-- `retained_points` / `retained_strokes` 统计**存活 + 历史**两份，撤销重做不会让它们下降；超限返回 `SM_LIMIT_EXCEEDED`。
+- `revision` 单调递增；新建文档从 **1** 开始（不是 0）。所有写接口都要带 `revision`，不匹配返回 `ST_STALE_REVISION`。
+- 有活动笔划时，除 `append` / `finish` / `cancel` 与只读查询外，编辑类接口返回 `ST_INVALID_STATE`。
+- `retained_points` / `retained_strokes` 统计**存活 + 历史**两份，撤销重做不会让它们下降；超限返回 `ST_LIMIT_EXCEEDED`。
 - `axes` 与 `points` 永远等长（`Stroke::extend` 负责补齐默认轴向）。
 
 ## 撤销模型
@@ -75,9 +75,9 @@ Document {
 
 | 格式 | 魔数（8B） | 头 | 每笔 | 每点 |
 | --- | --- | --- | --- | --- |
-| 1 | `SCRATCH\0` | u32 版本=1、u32 笔数 | f64 宽、u32 色、u32 点数 | 32 字节样本 |
-| 2 | `SCRATCH2` | 同上 + u64 页面标识 | 同上 | 32 字节样本 |
-| 3 | `SCRATCH3` | 同格式 2 | 同上 | 32 字节样本 + f32 倾斜 + f32 朝向 |
+| 1 | `STRIAL01` | u32 版本=1、u32 笔数 | f64 宽、u32 色、u32 点数 | 32 字节样本 |
+| 2 | `STRIAL02` | 同上 + u64 页面标识 | 同上 | 32 字节样本 |
+| 3 | `STRIAL03` | 同格式 2 | 同上 | 32 字节样本 + f32 倾斜 + f32 朝向 |
 
 写入策略（`Codec::save`）：任一已提交笔划带非默认轴向 → 格式 3；否则有页面标识 → 格式 2；否则格式 1。
 读入接受 1/2/3，格式 1/2 载入后轴向为默认值。剪贴板（复制 / 剪切）恒为页面标识 0：带轴向时格式 3，否则格式 1；
@@ -90,7 +90,7 @@ Document {
 | `MAX_BATCH` | 65,536 | 单次 `append` 的样本上限 |
 | `MAX_POINTS` | 1,000,000 | 文档内样本总数（含历史） |
 | `MAX_STROKES` | 100,000 | 笔划总数 |
-| `MAX_SNAPSHOT` | 64 MiB | 快照与剪贴板字节上限；也是 `sm_alloc` 的单次上限 |
+| `MAX_SNAPSHOT` | 64 MiB | 快照与剪贴板字节上限；也是 `st_alloc` 的单次上限 |
 | `MAX_COORD` | 1e9 | 坐标绝对值上限（越界即参数非法） |
 | `MAX_PREDICTION_POINTS` | 64 | 一次预测最多给几个点 |
 | `BRUSH_LEVELS` | 5 | 笔型档位数 |
@@ -101,7 +101,7 @@ Document {
 
 ## 能力位
 
-`sm_features()` 返回位掩码，宿主用它决定要不要用某个接口。当前用到 bit 0–16：
+`st_features()` 返回位掩码，宿主用它决定要不要用某个接口。当前用到 bit 0–16：
 
 | 位 | 能力 | 引入 |
 | --- | --- | --- |
@@ -127,22 +127,22 @@ Document {
 
 | 值 | 名称 | 典型触发 |
 | --- | --- | --- |
-| 0 | `SM_OK` | 成功 |
-| 1 | `SM_INVALID_ARGUMENT` | 指针为空、坐标非有限、宽度 ≤ 0、`flags` 越位、索引重复/越界 |
-| 2 | `SM_INVALID_HANDLE` | 句柄不存在或已销毁 |
-| 3 | `SM_INVALID_STATE` | 有活动笔划时做编辑、或没有活动笔划时 append |
-| 4 | `SM_BUFFER_TOO_SMALL` | 输出区不足；同时回填所需大小 |
-| 5 | `SM_STALE_REVISION` | 传入的 revision 与当前不一致 |
-| 6 | `SM_INVALID_DATA` | 快照损坏、魔数/字段非法 |
-| 7 | `SM_UNSUPPORTED_VERSION` | 已知魔数但版本不匹配 |
-| 8 | `SM_LIMIT_EXCEEDED` | 超出上面的常量 |
-| 9 | `SM_INTERNAL` | 内部 panic 被 `catch_unwind` 拦住 |
+| 0 | `ST_OK` | 成功 |
+| 1 | `ST_INVALID_ARGUMENT` | 指针为空、坐标非有限、宽度 ≤ 0、`flags` 越位、索引重复/越界 |
+| 2 | `ST_INVALID_HANDLE` | 句柄不存在或已销毁 |
+| 3 | `ST_INVALID_STATE` | 有活动笔划时做编辑、或没有活动笔划时 append |
+| 4 | `ST_BUFFER_TOO_SMALL` | 输出区不足；同时回填所需大小 |
+| 5 | `ST_STALE_REVISION` | 传入的 revision 与当前不一致 |
+| 6 | `ST_INVALID_DATA` | 快照损坏、魔数/字段非法 |
+| 7 | `ST_UNSUPPORTED_VERSION` | 已知魔数但版本不匹配 |
+| 8 | `ST_LIMIT_EXCEEDED` | 超出上面的常量 |
+| 9 | `ST_INTERNAL` | 内部 panic 被 `catch_unwind` 拦住 |
 
 ## 线程与所有权
 
 - FFI 与 JNI 各有一张句柄表：`HashMap<u64, Arc<Mutex<Document>>>`，句柄是递增的 `u64`。
   **文档级的锁**保证同一文档的调用串行；不同文档可以并发。
-- 引擎不持有宿主内存；除 `sm_alloc` 分配出的缓冲区外，所有指针都只在调用期间有效。
+- 引擎不持有宿主内存；除 `st_alloc` 分配出的缓冲区外，所有指针都只在调用期间有效。
 - 引擎不回调、不起线程、不读时钟：`time_us` 完全由宿主给。
 - 派生量（笔刷点、预测、重采样）都是**只读**，不进快照、不改 revision；`brush_cache` 是每笔的缓存，`read_brush_points`
   在参数不变时复用它。

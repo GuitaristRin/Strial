@@ -40,12 +40,12 @@ args.output.mkdir(parents=True, exist_ok=True)
 lib = c.CDLL(str(args.dll.resolve()))
 u64, u32 = c.c_uint64, c.c_uint32
 signatures = {
-    "sm_create": [c.POINTER(u64)], "sm_destroy": [u64],
-    "sm_begin": [u64, c.c_double, u32], "sm_finish": [u64],
-    "sm_append": [u64, c.POINTER(Sample), u32], "sm_get_state": [u64, c.POINTER(State)],
-    "sm_read_brush_points": [u64, u64, u32, u32, c.POINTER(Options), c.POINTER(Point), u32, c.POINTER(u32)],
-    "sm_save": [u64, c.POINTER(c.c_ubyte), u32, c.POINTER(u32)],
-    "sm_load": [u64, c.POINTER(c.c_ubyte), u32],
+    "st_create": [c.POINTER(u64)], "st_destroy": [u64],
+    "st_begin": [u64, c.c_double, u32], "st_finish": [u64],
+    "st_append": [u64, c.POINTER(Sample), u32], "st_get_state": [u64, c.POINTER(State)],
+    "st_read_brush_points": [u64, u64, u32, u32, c.POINTER(Options), c.POINTER(Point), u32, c.POINTER(u32)],
+    "st_save": [u64, c.POINTER(c.c_ubyte), u32, c.POINTER(u32)],
+    "st_load": [u64, c.POINTER(c.c_ubyte), u32],
 }
 for name, signature in signatures.items():
     fn = getattr(lib, name)
@@ -63,27 +63,27 @@ raw = (Sample * count)(*[Sample(i * .5, 8 * math.sin(i / 26) + 1.3 * math.sin(i 
                           for i in range(count)])
 options = Options(.35, .25, 1, 0)
 handle = u64()
-ok(lib.sm_create(c.byref(handle)))
+ok(lib.st_create(c.byref(handle)))
 try:
-    ok(lib.sm_begin(handle, 5, 0x245d94ff))
-    ok(lib.sm_append(handle, raw, count))
+    ok(lib.st_begin(handle, 5, 0x245d94ff))
+    ok(lib.st_append(handle, raw, count))
     state, written = State(), u32()
-    ok(lib.sm_get_state(handle, c.byref(state)))
+    ok(lib.st_get_state(handle, c.byref(state)))
     derived = (Point * count)()
-    ok(lib.sm_read_brush_points(handle, state.revision, 0, 0, c.byref(options), derived, count, c.byref(written)))
+    ok(lib.st_read_brush_points(handle, state.revision, 0, 0, c.byref(options), derived, count, c.byref(written)))
     assert written.value == count
-    ok(lib.sm_finish(handle))
+    ok(lib.st_finish(handle))
     required = u32()
-    assert lib.sm_save(handle, None, 0, c.byref(required)) == 4
+    assert lib.st_save(handle, None, 0, c.byref(required)) == 4
     snapshot = (c.c_ubyte * required.value)()
-    ok(lib.sm_save(handle, snapshot, required, c.byref(required)))
-    ok(lib.sm_load(handle, snapshot, required))
-    ok(lib.sm_get_state(handle, c.byref(state)))
+    ok(lib.st_save(handle, snapshot, required, c.byref(required)))
+    ok(lib.st_load(handle, snapshot, required))
+    ok(lib.st_get_state(handle, c.byref(state)))
     restored = (Point * count)()
-    ok(lib.sm_read_brush_points(handle, state.revision, 0, 0, c.byref(options), restored, count, c.byref(written)))
+    ok(lib.st_read_brush_points(handle, state.revision, 0, 0, c.byref(options), restored, count, c.byref(written)))
     assert bytes(derived) == bytes(restored)
 finally:
-    ok(lib.sm_destroy(handle))
+    ok(lib.st_destroy(handle))
 
 with (args.output / "points.csv").open("w", newline="", encoding="utf-8") as file:
     writer = csv.writer(file)
@@ -140,7 +140,7 @@ for ax in axes:
     ax.set_xlabel("Page X")
     ax.grid(alpha=.15)
     ax.spines[["top", "right"]].set_visible(False)
-fig.suptitle("Scratchmark M2 | actual DLL output, offline validation", fontsize=15)
-fig.savefig(args.output / "brush-preview.png", dpi=150, metadata={"Software": "Scratchmark QA"})
+fig.suptitle("Strial M2 | actual DLL output, offline validation", fontsize=15)
+fig.savefig(args.output / "brush-preview.png", dpi=150, metadata={"Software": "Strial QA"})
 plt.close(fig)
 print(json.dumps(metrics, indent=2))

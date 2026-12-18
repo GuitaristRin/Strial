@@ -1,7 +1,7 @@
 # M10 - 预测笔迹任务卡
 
 状态：Canon（本阶段边界）。日期：2026-11-07。前置：M0–M9 已合入。行为真源为先行编写的 `spec/M10.md` 与 C 头文件。
-触发来源：D9 序列第五项；同类产品具备笔迹预测，Scratchmark 目前只能等真实样本。
+触发来源：D9 序列第五项；同类产品具备笔迹预测，Strial 目前只能等真实样本。
 
 ## 目标与真源
 
@@ -10,9 +10,9 @@
 
 ## 本轮范围
 
-1. `SmPredictionOptions { horizon_us, max_distance, count, reserved, brush }`：复用 M2 笔刷配置，保证预测与已绘制部分笔宽一致。
-2. `sm_predict(handle, revision, options, out_points, capacity, out_written)`：
-   - 输出 `SmBrushPoint` 升序数组，容量语义与 `sm_save` 一致；
+1. `StPredictionOptions { horizon_us, max_distance, count, reserved, brush }`：复用 M2 笔刷配置，保证预测与已绘制部分笔宽一致。
+2. `st_predict(handle, revision, options, out_points, capacity, out_written)`：
+   - 输出 `StBrushPoint` 升序数组，容量语义与 `st_save` 一致；
    - 没有活动笔划 / 少于 2 点 / 时间跨度不为正时返回 `OK` 且零预测点；
    - 越出页面域时截断而不是报错。
 3. 模型：尾段速度（最后至多 8 点）与最近两点速度各占一半，按 `horizon_us` 外推，超过 `max_distance` 时等比收缩；笔宽取最后一个笔刷点宽度并保持。

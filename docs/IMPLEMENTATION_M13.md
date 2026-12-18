@@ -5,7 +5,7 @@
 
 ## 目标与真源
 
-笔型需要有 5 档尺寸。Scratchmark 只让宿主直接给线宽，
+笔型需要有 5 档尺寸。Strial 只让宿主直接给线宽，
 没有档位概念。本轮补一个**只读预置表**：`(笔型, 档位) → 归一化比例`，以及乘最大宽度得到实际线宽的换算。
 
 **不照抄外部产品的调参值**：参考值记在清单里，我们用自己的分档（单调、有测试），理由按工作台 §6「既有基线结论不能当既定方案」。
@@ -13,8 +13,8 @@
 
 ## 本轮范围
 
-1. `sm_brush_preset(kind, level, out_ratio)`：五个笔型 × 五个档位的归一化比例，纯函数。
-2. `sm_brush_preset_width(kind, level, max_width, out_width)`：`max_width × ratio`，值域校验。
+1. `st_brush_preset(kind, level, out_ratio)`：五个笔型 × 五个档位的归一化比例，纯函数。
+2. `st_brush_preset_width(kind, level, max_width, out_width)`：`max_width × ratio`，值域校验。
 3. C ABI 新增 2 个导出与 features bit 11；C# 新增 `BrushKind`、`BrushPresets.Ratio/Width`；加载时核对 bit 0–11。
 4. C 示例、C# 静默宿主、SDK 构建与验收脚本同步更新。
 5. 便签验证器把宽度输入改成“笔型 + 档位”选择（内部仍落到具体线宽），并在自检里覆盖预置表。

@@ -1,5 +1,5 @@
 // NuGet 消费方冒烟：只用包提供的 API，不传原生库路径（走 runtimes/<rid>/native 解析）。
-using Scratchmark;
+using Strial;
 
 int checks = 0;
 void Require(bool condition, string what)
@@ -29,7 +29,7 @@ StrokeInfo info = engine.GetStroke(state.Revision, 0);
 Require(info.PointCount == 41, "point count");
 
 byte[] snapshot = engine.Save();
-Require(snapshot.Length > 8 && snapshot[7] == 0, "snapshot format 1");
+Require(snapshot.Length > 8 && snapshot.AsSpan(0, 8).SequenceEqual("STRIAL01"u8), "snapshot format 1");
 
 engine.ErasePath(state.Revision, [new() { X = 40, Y = 0 }], 8);
 state = engine.GetState();

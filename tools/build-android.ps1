@@ -1,4 +1,4 @@
-# 交叉编译 Android 三个 ABI 的 libscratchmark.so，并用 NDK 自带工具核对导出与依赖。
+# 交叉编译 Android 三个 ABI 的 libstrial.so，并用 NDK 自带工具核对导出与依赖。
 #
 # 验证等级：**可编译、符号与依赖可核对**；本机没有设备/模拟器，无法运行验证（见 docs/PLATFORMS.md）。
 # 用法：pwsh tools/build-android.ps1 [-Api 24] [-OutDir dist/android]
@@ -30,9 +30,9 @@ $targets = @(
 )
 
 $expected = @(
-    'sm_abi_version', 'sm_features', 'sm_create', 'sm_destroy', 'sm_begin', 'sm_append', 'sm_finish',
-    'sm_cancel', 'sm_undo', 'sm_redo', 'sm_save', 'sm_load', 'sm_copy_strokes', 'sm_paste',
-    'sm_erase_path', 'sm_document_bounds', 'sm_translate_all', 'sm_alloc', 'sm_free'
+    'st_abi_version', 'st_features', 'st_create', 'st_destroy', 'st_begin', 'st_append', 'st_finish',
+    'st_cancel', 'st_undo', 'st_redo', 'st_save', 'st_load', 'st_copy_strokes', 'st_paste',
+    'st_erase_path', 'st_document_bounds', 'st_translate_all', 'st_alloc', 'st_free'
 )
 
 $ndkVersion = Split-Path -Leaf $ndk
@@ -48,22 +48,22 @@ foreach ($target in $targets) {
     Set-Item -Path "Env:CC_$($target.Rust.Replace('-', '_'))" -Value $clang
 
     Write-Host "== 构建 $($target.Rust) ($($target.Abi))"
-    & cargo build -p scratchmark-ffi --release --target $target.Rust
+    & cargo build -p strial-ffi --release --target $target.Rust
     if ($LASTEXITCODE -ne 0) { throw "cargo build 失败: $($target.Rust)" }
 
-    $so = Join-Path $root "target/$($target.Rust)/release/libscratchmark.so"
+    $so = Join-Path $root "target/$($target.Rust)/release/libstrial.so"
     if (-not (Test-Path $so)) { throw "产物缺失: $so" }
 
     Write-Host "== 构建 JNI 封装 $($target.Rust)"
-    & cargo build -p scratchmark-jni --release --target $target.Rust
+    & cargo build -p strial-jni --release --target $target.Rust
     if ($LASTEXITCODE -ne 0) { throw "JNI cargo build 失败: $($target.Rust)" }
-    $jniSo = Join-Path $root "target/$($target.Rust)/release/libscratchmark_jni.so"
+    $jniSo = Join-Path $root "target/$($target.Rust)/release/libstrial_jni.so"
     if (-not (Test-Path $jniSo)) { throw "JNI 产物缺失: $jniSo" }
 
     $abiDir = Join-Path $root "$OutDir/jniLibs/$($target.Abi)"
     New-Item -ItemType Directory -Force -Path $abiDir | Out-Null
-    Copy-Item $so (Join-Path $abiDir 'libscratchmark.so') -Force
-    Copy-Item $jniSo (Join-Path $abiDir 'libscratchmark_jni.so') -Force
+    Copy-Item $so (Join-Path $abiDir 'libstrial.so') -Force
+    Copy-Item $jniSo (Join-Path $abiDir 'libstrial_jni.so') -Force
 
     $nm = Join-Path $bin 'llvm-nm.exe'
     if (-not (Test-Path $nm)) { $nm = Join-Path $bin 'llvm-nm' }
@@ -71,30 +71,30 @@ foreach ($target in $targets) {
     if (-not (Test-Path $strip)) { $strip = Join-Path $bin 'llvm-strip' }
 
     # 先核对再 strip：strip 不改变导出符号，但先核对能给出更清楚的失败信息。
-    $symbols = & $nm --defined-only --extern-only (Join-Path $abiDir 'libscratchmark.so') 2>&1
-    $exported = ($symbols | Select-String -Pattern '\bT (sm_\w+)' -AllMatches |
+    $symbols = & $nm --defined-only --extern-only (Join-Path $abiDir 'libstrial.so') 2>&1
+    $exported = ($symbols | Select-String -Pattern '\bT (st_\w+)' -AllMatches |
         ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value }) | Sort-Object -Unique
     $missing = $expected | Where-Object { $exported -notcontains $_ }
     if ($missing) { throw "$($target.Abi) 缺少导出: $($missing -join ', ')" }
 
-    $jniSymbols = & $nm --defined-only --extern-only (Join-Path $abiDir 'libscratchmark_jni.so') 2>&1
+    $jniSymbols = & $nm --defined-only --extern-only (Join-Path $abiDir 'libstrial_jni.so') 2>&1
     $jniExported = ($jniSymbols | Select-String -Pattern '\bT (Java_\w+)' -AllMatches |
         ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value }) | Sort-Object -Unique
-    $required = @('Java_com_scratchmark_Native_create', 'Java_com_scratchmark_Native_append',
-        'Java_com_scratchmark_Native_save', 'Java_com_scratchmark_Native_erasePath',
-        'Java_com_scratchmark_Native_brushPoints', 'Java_com_scratchmark_Native_cutStrokes')
+    $required = @('Java_com_strial_Native_create', 'Java_com_strial_Native_append',
+        'Java_com_strial_Native_save', 'Java_com_strial_Native_erasePath',
+        'Java_com_strial_Native_brushPoints', 'Java_com_strial_Native_cutStrokes')
     $jniMissing = $required | Where-Object { $jniExported -notcontains $_ }
     if ($jniMissing) { throw "$($target.Abi) 的 JNI 封装缺少导出: $($jniMissing -join ', ')" }
 
     # 去掉符号与调试信息：手机上 5 MB/ABI 太重。
-    & $strip --strip-unneeded (Join-Path $abiDir 'libscratchmark.so')
-    & $strip --strip-unneeded (Join-Path $abiDir 'libscratchmark_jni.so')
+    & $strip --strip-unneeded (Join-Path $abiDir 'libstrial.so')
+    & $strip --strip-unneeded (Join-Path $abiDir 'libstrial_jni.so')
 
-    $size = (Get-Item (Join-Path $abiDir 'libscratchmark.so')).Length
-    $jniSize = (Get-Item (Join-Path $abiDir 'libscratchmark_jni.so')).Length
+    $size = (Get-Item (Join-Path $abiDir 'libstrial.so')).Length
+    $jniSize = (Get-Item (Join-Path $abiDir 'libstrial_jni.so')).Length
     Write-Host ("   ok: {0} 个 C 导出 / {1} 个 JNI 导出，{2:N0} + {3:N0} 字节" -f `
             $exported.Count, $jniExported.Count, $size, $jniSize)
 }
 
-Write-Host "Android 产物: $OutDir/jniLibs/{arm64-v8a,armeabi-v7a,x86_64}/{libscratchmark,libscratchmark_jni}.so"
+Write-Host "Android 产物: $OutDir/jniLibs/{arm64-v8a,armeabi-v7a,x86_64}/{libstrial,libstrial_jni}.so"
 Write-Host "注意：只验证了编译与导出符号；本机无设备，未验证运行时。"

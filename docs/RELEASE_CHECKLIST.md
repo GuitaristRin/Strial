@@ -49,7 +49,7 @@
 # 2) 生成制品并验收
 pwsh tools/build-sdk.ps1; pwsh tools/build-wasm.ps1; pwsh tools/build-android.ps1; pwsh tools/build-linux.ps1; pwsh tools/pack-nuget.ps1
 # 3) 可见性
-gh repo edit GuitaristRin/Scratchmark --visibility public --accept-visibility-change-consequences
+gh repo edit GuitaristRin/Strial --visibility public --accept-visibility-change-consequences
 # 4) 预发布
 gh release create v0.1.0-pre --prerelease --title "0.1.0-pre" --notes-file <notes.md> <制品...>
 ```

@@ -1,4 +1,4 @@
-using Scratchmark;
+using Strial;
 
 internal static partial class Program
 {
@@ -39,7 +39,8 @@ internal static partial class Program
 
         // 复制 → 粘贴：剪贴板就是格式 1 快照字节。
         byte[] clipboard = engine.CopyStrokes(state.Revision, [0u, 1u]);
-        Require(clipboard.Length > 8 && clipboard[0] == (byte)'S' && clipboard[7] == 0, "clipboard is a format-1 snapshot");
+        Require(clipboard.Length > 8 && clipboard.AsSpan(0, 8).SequenceEqual("STRIAL01"u8),
+            "clipboard is a format-1 snapshot");
         engine.Paste(state.Revision, clipboard, Transform.Translate(0, 200));
         state = engine.GetState();
         Require(state.StrokeCount == 4, "paste appends the batch on top");

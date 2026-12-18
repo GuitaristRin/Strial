@@ -1,5 +1,5 @@
-using Scratchmark;
-using Point = Scratchmark.Point;
+using Strial;
+using Point = Strial.Point;
 
 internal static partial class Program
 {

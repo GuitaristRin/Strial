@@ -1,4 +1,4 @@
-using Scratchmark;
+using Strial;
 
 internal static partial class Program
 {
@@ -23,7 +23,8 @@ internal static partial class Program
 
         // 标记随快照往返（仍是格式 1）。
         byte[] snapshot = engine.Save();
-        Require(snapshot[7] == 0, "cut marks need no new snapshot format");
+        Require(snapshot.Length > 8 && snapshot.AsSpan(0, 8).SequenceEqual("STRIAL01"u8),
+            "cut marks need no new snapshot format");
         using var reopened = new Engine(dll);
         reopened.Load(snapshot);
         State loaded = reopened.GetState();

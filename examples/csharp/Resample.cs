@@ -1,4 +1,4 @@
-using Scratchmark;
+using Strial;
 
 internal static partial class Program
 {

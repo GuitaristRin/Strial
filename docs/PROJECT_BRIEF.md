@@ -1,16 +1,16 @@
-# Scratchmark 立项任务卡
+# Strial 立项任务卡
 
 日期：2026-11-03。
 
 ## 已确认
 
-- 项目名：Scratchmark。
+- 项目名：Strial。
 - 在工作台 Projects 下建立独立仓库，归当前 GitHub 用户所有，初始可见性为 private。
 - Git 远端与推送使用 SSH。
 - 可选的本地参考资料放在 `Refs/`，该目录被 Git 忽略，不随仓库分发。
 - 项目提供可供个人项目与协作项目使用的手写和页面批注能力。
 - PezMax-One 的下一版本需要在课本／试卷上留存笔记，是后续接入场景。
-- 2026-11-04 用户负责开始 PezMax-One 的初步重构；Scratchmark 研发不修改该项目、不建立 submodule。
+- 2026-11-04 用户负责开始 PezMax-One 的初步重构；Strial 研发不修改该项目、不建立 submodule。
 - 2026-11-03 产品规划补充：模块还需考虑后续手写板应用及其他宿主；该手写板应用与 Ether 的具体关系待确认。
 - 输入体验需覆盖鼠标、TrackPoint、触控板、笔记本触屏及手机／平板触屏；不能仅以支持手写笔作为可用前提。
 - 首轮体验验证中，Windows 与 Android 手机／平板同等优先；这不代表已确定技术栈或完整平台范围。
@@ -45,7 +45,7 @@
 
 ## 本次立项验收
 
-- 本地独立 Git 仓库位于 Projects/Scratchmark。
+- 本地独立 Git 仓库位于 Projects/Strial。
 - GitHub 仓库归当前认证用户所有，且 isPrivate 为 true。
 - origin 的 fetch 与 push 地址均为 SSH。
 - 本地参考副本与原目录文件清单及内容一致，且未被 Git 跟踪。

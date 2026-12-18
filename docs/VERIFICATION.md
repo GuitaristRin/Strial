@@ -8,9 +8,9 @@
 | --- | --- | --- | --- |
 | Rust workspace（引擎 + ABI + JNI） | **220 项** | ✅ 真跑 | `cargo test --workspace` |
 | Windows C 动态加载 | **677 项** | ✅ 真跑 | SDK 内 `verify-sdk.ps1`（源码树外） |
-| Windows C 静态链接 | **677 项** | ✅ 真跑 | 同上（`SM_STATIC` 路径） |
+| Windows C 静态链接 | **677 项** | ✅ 真跑 | 同上（`ST_STATIC` 路径） |
 | Windows C# 宿主 | **547 项** | ✅ 真跑 | 同上 `-IncludeCSharp` |
-| 便签验证器（仓库外 GUI） | **129 项** | ✅ 真跑 | `Scratchmark.Verifier --selftest` |
+| 便签验证器（仓库外 GUI） | **129 项** | ✅ 真跑 | `Strial.Verifier --selftest` |
 | WebAssembly（Node） | **54 项** | ✅ 真跑 | `tools/wasm-smoke.mjs` |
 | .NET NuGet 消费方 | **11 项** | ✅ 真跑 | `tools/pack-nuget.ps1` |
 | Android 三 ABI | 52 C 导出 + 24 JNI 导出 × 3 | ⚠️ 编译 + 符号 | `tools/build-android.ps1` |

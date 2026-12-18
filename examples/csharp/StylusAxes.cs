@@ -1,4 +1,4 @@
-using Scratchmark;
+using Strial;
 
 internal static partial class Program
 {
@@ -48,7 +48,9 @@ internal static partial class Program
         plain.Begin(2, 0);
         plain.Append([new() { X = 0, Y = 0, TimeUs = 0 }]);
         plain.Finish();
-        Require(plain.Save()[7] == 0, "document without axes stays in format 1");
+        byte[] plainSnapshot = plain.Save();
+        Require(plainSnapshot.Length > 8 && plainSnapshot.AsSpan(0, 8).SequenceEqual("STRIAL01"u8),
+            "document without axes stays in format 1");
 
         // 复制粘贴保留轴向（剪贴板是格式 3、页面标识为 0）。
         state = engine.GetState();

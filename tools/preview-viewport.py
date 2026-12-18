@@ -55,29 +55,29 @@ class State(c.Structure):
 
 
 def bind(lib):
-    lib.sm_create.argtypes = [c.POINTER(c.c_uint64)]
-    lib.sm_destroy.argtypes = [c.c_uint64]
-    lib.sm_begin.argtypes = [c.c_uint64, c.c_double, c.c_uint32]
-    lib.sm_append.argtypes = [c.c_uint64, c.POINTER(Sample), c.c_uint32]
-    lib.sm_finish.argtypes = [c.c_uint64]
-    lib.sm_read_points.argtypes = [c.c_uint64, c.c_uint64, c.c_uint32, c.c_uint32,
+    lib.st_create.argtypes = [c.POINTER(c.c_uint64)]
+    lib.st_destroy.argtypes = [c.c_uint64]
+    lib.st_begin.argtypes = [c.c_uint64, c.c_double, c.c_uint32]
+    lib.st_append.argtypes = [c.c_uint64, c.POINTER(Sample), c.c_uint32]
+    lib.st_finish.argtypes = [c.c_uint64]
+    lib.st_read_points.argtypes = [c.c_uint64, c.c_uint64, c.c_uint32, c.c_uint32,
         c.POINTER(Sample), c.c_uint32, c.POINTER(c.c_uint32)]
-    lib.sm_get_state.argtypes = [c.c_uint64, c.POINTER(State)]
-    lib.sm_set_page_id.argtypes = [c.c_uint64, c.c_uint64]
-    lib.sm_get_page_id.argtypes = [c.c_uint64, c.POINTER(c.c_uint64)]
-    lib.sm_read_brush_points.argtypes = [c.c_uint64, c.c_uint64, c.c_uint32,
+    lib.st_get_state.argtypes = [c.c_uint64, c.POINTER(State)]
+    lib.st_set_page_id.argtypes = [c.c_uint64, c.c_uint64]
+    lib.st_get_page_id.argtypes = [c.c_uint64, c.POINTER(c.c_uint64)]
+    lib.st_read_brush_points.argtypes = [c.c_uint64, c.c_uint64, c.c_uint32,
         c.c_uint32, c.POINTER(BrushOptions), c.POINTER(BrushPoint),
         c.c_uint32, c.POINTER(c.c_uint32)]
-    lib.sm_save.argtypes = [c.c_uint64, c.POINTER(c.c_uint8), c.c_uint32,
+    lib.st_save.argtypes = [c.c_uint64, c.POINTER(c.c_uint8), c.c_uint32,
         c.POINTER(c.c_uint32)]
-    lib.sm_load.argtypes = [c.c_uint64, c.POINTER(c.c_uint8), c.c_uint32]
-    lib.sm_page_to_viewport.argtypes = [c.POINTER(Viewport), c.POINTER(Point),
+    lib.st_load.argtypes = [c.c_uint64, c.POINTER(c.c_uint8), c.c_uint32]
+    lib.st_page_to_viewport.argtypes = [c.POINTER(Viewport), c.POINTER(Point),
         c.POINTER(Point)]
-    lib.sm_viewport_to_page.argtypes = [c.POINTER(Viewport), c.POINTER(Point),
+    lib.st_viewport_to_page.argtypes = [c.POINTER(Viewport), c.POINTER(Point),
         c.POINTER(Point)]
-    lib.sm_width_page_to_viewport.argtypes = [c.POINTER(Viewport),
+    lib.st_width_page_to_viewport.argtypes = [c.POINTER(Viewport),
         c.c_double, c.POINTER(c.c_double)]
-    lib.sm_features.restype = c.c_uint64
+    lib.st_features.restype = c.c_uint64
 
 
 def check(status, what):
@@ -87,21 +87,21 @@ def check(status, what):
 
 def to_viewport(lib, view, x, y):
     out = Point()
-    check(lib.sm_page_to_viewport(c.byref(view), c.byref(Point(x, y)),
+    check(lib.st_page_to_viewport(c.byref(view), c.byref(Point(x, y)),
         c.byref(out)), "page_to_viewport")
     return out.x, out.y
 
 
 def to_page(lib, view, x, y):
     out = Point()
-    check(lib.sm_viewport_to_page(c.byref(view), c.byref(Point(x, y)),
+    check(lib.st_viewport_to_page(c.byref(view), c.byref(Point(x, y)),
         c.byref(out)), "viewport_to_page")
     return out.x, out.y
 
 
 def page_width(lib, view, width):
     out = c.c_double()
-    check(lib.sm_width_page_to_viewport(c.byref(view), width, c.byref(out)),
+    check(lib.st_width_page_to_viewport(c.byref(view), width, c.byref(out)),
         "width_page_to_viewport")
     return out.value
 
@@ -201,7 +201,7 @@ args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 lib = c.CDLL(str(args.so.resolve()))
 bind(lib)
-if not lib.sm_features() & 0b10:
+if not lib.st_features() & 0b10:
     raise RuntimeError("SDK lacks page/viewport feature bit")
 
 # 页面坐标里的合成笔划；样本只保存在引擎内，变换全部经真实 .so 计算。
@@ -215,43 +215,43 @@ for i in range(160):
     samples.append(Sample(x, y, i * 800, 0.25 + 0.65 * abs(math.sin(t * 3.1)), 1))
 
 handle = c.c_uint64()
-check(lib.sm_create(c.byref(handle)), "create")
-check(lib.sm_set_page_id(handle, 0x20261104), "set_page_id")
-check(lib.sm_begin(handle, 5.0, 0x2C579AFF), "begin")
-check(lib.sm_append(handle, (Sample * len(samples))(*samples), len(samples)), "append")
-check(lib.sm_finish(handle), "finish")
+check(lib.st_create(c.byref(handle)), "create")
+check(lib.st_set_page_id(handle, 0x20261104), "set_page_id")
+check(lib.st_begin(handle, 5.0, 0x2C579AFF), "begin")
+check(lib.st_append(handle, (Sample * len(samples))(*samples), len(samples)), "append")
+check(lib.st_finish(handle), "finish")
 
 required = c.c_uint32()
 # 规格约定：NULL / 0 查询大小返回 BUFFER_TOO_SMALL 并填写 required。
-status = lib.sm_save(handle, None, 0, c.byref(required))
+status = lib.st_save(handle, None, 0, c.byref(required))
 if status != 4:
     raise RuntimeError(f"save size query: status {status}")
 buffer = (c.c_uint8 * required.value)()
-check(lib.sm_save(handle, buffer, required, c.byref(required)), "save")
+check(lib.st_save(handle, buffer, required, c.byref(required)), "save")
 snapshot = bytes(buffer)
-magic_ok = snapshot[:8] == b"SCRATCH2"
+magic_ok = snapshot[:8] == b"STRIAL02"
 
 reopened = c.c_uint64()
-check(lib.sm_create(c.byref(reopened)), "create reopen")
-check(lib.sm_load(reopened, (c.c_uint8 * len(snapshot)).from_buffer_copy(snapshot),
+check(lib.st_create(c.byref(reopened)), "create reopen")
+check(lib.st_load(reopened, (c.c_uint8 * len(snapshot)).from_buffer_copy(snapshot),
                   len(snapshot)), "load")
 page_id = c.c_uint64()
-check(lib.sm_get_page_id(reopened, c.byref(page_id)), "get_page_id")
+check(lib.st_get_page_id(reopened, c.byref(page_id)), "get_page_id")
 
 state = State()
-check(lib.sm_get_state(reopened, c.byref(state)), "get_state")
+check(lib.st_get_state(reopened, c.byref(state)), "get_state")
 options = BrushOptions(0.5, 0.25, 1, 0)
 # 已提交笔划的读取索引为 stroke_count - 1（本轮只有一笔）。
 index = state.strokes - 1
 info_count = len(samples)
 points = (BrushPoint * info_count)()
 written = c.c_uint32()
-check(lib.sm_read_brush_points(reopened, state.revision, index, 0,
+check(lib.st_read_brush_points(reopened, state.revision, index, 0,
     c.byref(options), points, info_count, c.byref(written)), "read_brush_points")
 stroke_pts = [(p.x, p.y, p.width) for p in points[:written.value]]
 
 # 输入路径：设备点取自变换后的采样（缩放平移后的屏幕位置），
-# 经 sm_viewport_to_page 回到页面域再提交，验证仍落在同一轨迹上。
+# 经 st_viewport_to_page 回到页面域再提交，验证仍落在同一轨迹上。
 view_before = Viewport(1.0, 0.0, 0.0, 0)
 view_after = Viewport(2.0, 60.0, 40.0, 0)
 device_hits = []
@@ -263,20 +263,20 @@ for i in range(0, len(samples), 12):
     replay_lib_points.append((samples[i].x, samples[i].y, px, py))
 
 replay = c.c_uint64()
-check(lib.sm_create(c.byref(replay)), "create replay")
-check(lib.sm_set_page_id(replay, page_id.value), "replay page id")
-check(lib.sm_begin(replay, 5.0, 0x2C579AFF), "replay begin")
+check(lib.st_create(c.byref(replay)), "create replay")
+check(lib.st_set_page_id(replay, page_id.value), "replay page id")
+check(lib.st_begin(replay, 5.0, 0x2C579AFF), "replay begin")
 replay_samples = [Sample(px, py, i * 800, s.pressure, s.flags)
                   for i, ((ox, oy, px, py), s) in enumerate(zip(replay_lib_points, samples[::12]))]
-check(lib.sm_append(replay, (Sample * len(replay_samples))(*replay_samples),
+check(lib.st_append(replay, (Sample * len(replay_samples))(*replay_samples),
                     len(replay_samples)), "replay append")
-check(lib.sm_finish(replay), "replay finish")
+check(lib.st_finish(replay), "replay finish")
 # 读回原始样本（非派生笔刷）：它们是逆变换后真正提交进引擎的页面坐标。
 rstate = State()
-check(lib.sm_get_state(replay, c.byref(rstate)), "replay state")
+check(lib.st_get_state(replay, c.byref(rstate)), "replay state")
 raw_replay = (Sample * len(replay_samples))()
 rwritten = c.c_uint32()
-check(lib.sm_read_points(replay, rstate.revision, 0, 0, raw_replay,
+check(lib.st_read_points(replay, rstate.revision, 0, 0, raw_replay,
     len(replay_samples), c.byref(rwritten)), "replay read points")
 
 # 逐点比较：回放原始样本经视口呈现后与原始设备输入的偏差。
@@ -309,7 +309,7 @@ draw.text((gap, size + 16),
           "left: viewport == page (identity). right: same page content under zoom/pan; "
           "grid and stroke stay aligned.", fill=(60, 60, 60), font=FONT_SMALL)
 draw.text((gap, size + 34),
-          "red dots: raw samples appended through sm_viewport_to_page, re-shown in the same viewport "
+          "red dots: raw samples appended through st_viewport_to_page, re-shown in the same viewport "
           f"(max deviation {max_replay_error:.3e} px).", fill=(60, 60, 60), font=FONT_SMALL)
 png_path = args.output / "viewport-preview.png"
 canvas.save(png_path)
@@ -317,7 +317,7 @@ canvas.save(png_path)
 metrics = {
     "so_sha256": hashlib.sha256(args.so.read_bytes()).hexdigest(),
     "page_id": page_id.value,
-    "snapshot_magic": "SCRATCH2" if magic_ok else snapshot[:8].hex(),
+    "snapshot_magic": "STRIAL02" if magic_ok else snapshot[:8].hex(),
     "snapshot_bytes": len(snapshot),
     "viewports": {
         "before": {"scale": 1.0, "offset": [0.0, 0.0]},
@@ -338,9 +338,9 @@ metrics = {
 }
 (args.output / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
-lib.sm_destroy(handle)
-lib.sm_destroy(reopened)
-lib.sm_destroy(replay)
+lib.st_destroy(handle)
+lib.st_destroy(reopened)
+lib.st_destroy(replay)
 print(png_path)
 print(json.dumps({k: metrics[k] for k in ("roundtrip_max_error_page_units",
     "replayed_raw_samples_max_deviation_viewport_px", "snapshot_magic")}, indent=2))
